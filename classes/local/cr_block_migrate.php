@@ -109,32 +109,13 @@ class cr_block_migrate {
      * @return array<string,mixed> Outcome, see {@see result()}.
      */
     private static function migrate_instance(\stdClass $inst, bool $dryrun): array {
-        global $DB;
-
         $id = (int) $inst->id;
         $context = \context::instance_by_id((int) $inst->parentcontextid, IGNORE_MISSING);
         if (!$context || $context->contextlevel !== CONTEXT_COURSE) {
             return self::result($id, 'skipped', get_string('crblocks:reasoncontext', 'report_sql'));
         }
 
-        // Imported queries whose source CR report belonged to this block's course.
-        $queryids = [];
-        $prefix = $DB->sql_like('name', ':p');
-        $mapped = $DB->get_records_select(
-            'config_plugins',
-            "plugin = :plugin AND $prefix",
-            ['plugin' => 'report_sql', 'p' => cr_import::MAP_PREFIX . '%']
-        );
-        foreach ($mapped as $row) {
-            $crid = (int) substr($row->name, strlen(cr_import::MAP_PREFIX));
-            $courseid = $DB->get_field('block_configurable_reports', 'courseid', ['id' => $crid]);
-            $queryid = (int) $row->value;
-            if ($courseid !== false && (int) $courseid === (int) $context->instanceid
-                    && $DB->record_exists(query::TABLE, ['id' => $queryid])) {
-                $queryids[] = $queryid;
-            }
-        }
-        sort($queryids);
+        $queryids = self::course_queryids((int) $context->instanceid);
         if (!$queryids) {
             return self::result($id, 'skipped', get_string('crblocks:reasonnoreports', 'report_sql'));
         }
@@ -151,6 +132,34 @@ class cr_block_migrate {
             self::delete_instance($inst);
         }
         return self::result($id, 'migrated', '', $created, $queryids);
+    }
+
+    /**
+     * Imported queries whose source CR report belonged to a course.
+     *
+     * @param int $courseid Course id.
+     * @return int[] Sorted query ids.
+     */
+    private static function course_queryids(int $courseid): array {
+        global $DB;
+
+        $mapped = $DB->get_records_select(
+            'config_plugins',
+            'plugin = :plugin AND ' . $DB->sql_like('name', ':p'),
+            ['plugin' => 'report_sql', 'p' => cr_import::MAP_PREFIX . '%']
+        );
+        $queryids = [];
+        foreach ($mapped as $row) {
+            $crid = (int) substr($row->name, strlen(cr_import::MAP_PREFIX));
+            $crcourse = $DB->get_field('block_configurable_reports', 'courseid', ['id' => $crid]);
+            $queryid = (int) $row->value;
+            $matches = $crcourse !== false && (int) $crcourse === $courseid;
+            if ($matches && $DB->record_exists(query::TABLE, ['id' => $queryid])) {
+                $queryids[] = $queryid;
+            }
+        }
+        sort($queryids);
+        return $queryids;
     }
 
     /**
@@ -171,7 +180,8 @@ class cr_block_migrate {
             'subpagepattern' => $inst->subpagepattern,
         ]);
         foreach ($rows as $row) {
-            $config = (object) (@unserialize(base64_decode((string) $row->configdata), ['allowed_classes' => [\stdClass::class]]) ?: []);
+            $raw = base64_decode((string) $row->configdata);
+            $config = (object) (@unserialize($raw, ['allowed_classes' => [\stdClass::class]]) ?: []);
             if ((int) ($config->queryid ?? 0) === $queryid) {
                 return true;
             }
