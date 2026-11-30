@@ -252,7 +252,10 @@ final class cr_import_test extends \advanced_testcase {
         $oldid = $DB->insert_record('block_instances', (object) [
             'blockname' => 'configurable_reports', 'parentcontextid' => $context->id, 'showinsubcontexts' => 0,
             'requiredbytheme' => 0, 'pagetypepattern' => 'course-view-*', 'subpagepattern' => null,
-            'defaultregion' => 'side-pre', 'defaultweight' => 3, 'configdata' => '',
+            'defaultregion' => 'side-pre', 'defaultweight' => 3,
+            'configdata' => base64_encode(serialize((object) [
+                'title' => 'My reports', 'displayglobalreports' => 0, 'displayreportslist' => 1,
+            ])),
             'timecreated' => $now, 'timemodified' => $now,
         ]);
 
@@ -267,6 +270,11 @@ final class cr_import_test extends \advanced_testcase {
         $this->assertCount(1, $new);
         $block = reset($new);
         $this->assertSame('side-pre', $block->defaultregion);
+        $config = unserialize(base64_decode($block->configdata));
+        $this->assertSame('list', $config->displaymode);
+        $this->assertSame('My reports', $config->title);
+        $this->assertSame(0, $config->showsitereports);
+        $this->assertSame(1, $config->showcoursereports);
         $this->assertSame([$queryid], $real['drafts']);
 
         // Idempotent: nothing left to migrate.

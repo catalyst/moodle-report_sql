@@ -25,11 +25,13 @@ namespace report_sql\local;
  * Configurable Reports plugin code, so it runs after that plugin has been uninstalled from disk
  * as long as its tables and block rows remain.
  *
- * A Configurable Reports block lists every report of the course it sits in, whereas a
- * block_sqlreports block shows a single query. Each old block is therefore replaced by one new
- * block per previously imported report of that course, placed identically. The report mapping is
- * the one recorded by {@see cr_import::import()}. BCR "global" reports and permissions are not
- * migrated; imported queries are drafts and still need publishing and an audience.
+ * A Configurable Reports block lists reports as links, so each old block becomes one
+ * block_sqlreports block in its "list" display mode (block_sqlreports `ReportList`), placed
+ * identically. The block's title, "display course reports" (`displayreportslist`) and "display
+ * global reports" (`displayglobalreports`) settings carry over to `title`, `showcoursereports` and
+ * `showsitereports`. Which reports appear is then decided by block_sqlreports at view time. BCR
+ * permissions are not migrated; imported queries are drafts and still need publishing and an
+ * audience before they appear in the list.
  *
  * @package   report_sql
  * @copyright 2026 Marcus Green
@@ -45,8 +47,7 @@ class cr_block_migrate {
     /**
      * Migrate every legacy block instance.
      *
-     * Idempotent: a replacement already present in the same context/region for a query is not
-     * duplicated, and an old block is only removed once all its reports have a replacement.
+     * Idempotent: a list block already present at the same placement is not duplicated.
      *
      * @param bool $dryrun When true, report what would happen without writing anything.
      * @return array{blocks:array<int,array{id:int,status:string,reason:string,created:int[]}>,
@@ -58,7 +59,7 @@ class cr_block_migrate {
 
         $out = ['blocks' => [], 'drafts' => []];
         $instances = $DB->get_records('block_instances', ['blockname' => self::OLD_BLOCK], 'id ASC');
-        if (!$instances || !cr_import::available()) {
+        if (!$instances) {
             return $out;
         }
         if (!\core_component::get_component_directory('block_' . self::NEW_BLOCK)) {
@@ -72,18 +73,10 @@ class cr_block_migrate {
             return $out;
         }
 
-        $drafts = [];
         foreach ($instances as $inst) {
-            $info = self::migrate_instance($inst, $dryrun);
-            $out['blocks'][(int) $inst->id] = $info;
-            foreach ($info['queries'] as $queryid) {
-                if ($DB->get_field(query::TABLE, 'status', ['id' => $queryid]) !== query::STATUS_PUBLISHED) {
-                    $drafts[$queryid] = $queryid;
-                }
-            }
-            unset($out['blocks'][(int) $inst->id]['queries']);
+            $out['blocks'][(int) $inst->id] = self::migrate_instance($inst, $dryrun);
         }
-        $out['drafts'] = array_values($drafts);
+        $out['drafts'] = self::unpublished_imports();
         return $out;
     }
 
@@ -94,11 +87,10 @@ class cr_block_migrate {
      * @param string $status migrated|skipped.
      * @param string $reason Human readable detail.
      * @param int[] $created New block instance ids (0 placeholders in a dry run).
-     * @param int[] $queries Query ids the block maps to.
      * @return array<string,mixed>
      */
-    private static function result(int $id, string $status, string $reason, array $created = [], array $queries = []): array {
-        return ['id' => $id, 'status' => $status, 'reason' => $reason, 'created' => $created, 'queries' => $queries];
+    private static function result(int $id, string $status, string $reason, array $created = []): array {
+        return ['id' => $id, 'status' => $status, 'reason' => $reason, 'created' => $created];
     }
 
     /**
@@ -110,37 +102,44 @@ class cr_block_migrate {
      */
     private static function migrate_instance(\stdClass $inst, bool $dryrun): array {
         $id = (int) $inst->id;
-        $context = \context::instance_by_id((int) $inst->parentcontextid, IGNORE_MISSING);
-        if (!$context || $context->contextlevel !== CONTEXT_COURSE) {
-            return self::result($id, 'skipped', get_string('crblocks:reasoncontext', 'report_sql'));
-        }
-
-        $queryids = self::course_queryids((int) $context->instanceid);
-        if (!$queryids) {
-            return self::result($id, 'skipped', get_string('crblocks:reasonnoreports', 'report_sql'));
+        $old = self::decode_config((string) $inst->configdata);
+        $config = (object) [
+            'displaymode' => 'list',
+            'showsitereports' => (int) !empty($old->displayglobalreports),
+            'showcoursereports' => (int) (!isset($old->displayreportslist) || $old->displayreportslist),
+        ];
+        if (!empty($old->title)) {
+            $config->title = (string) $old->title;
         }
 
         $created = [];
-        foreach ($queryids as $queryid) {
-            if (self::find_replacement($inst, $queryid)) {
-                continue;
-            }
-            $created[] = $dryrun ? 0 : self::create_replacement($inst, $queryid);
+        if (!self::has_replacement($inst)) {
+            $created[] = $dryrun ? 0 : self::create_replacement($inst, $config);
         }
-
         if (!$dryrun) {
             self::delete_instance($inst);
         }
-        return self::result($id, 'migrated', '', $created, $queryids);
+        return self::result($id, 'migrated', '', $created);
     }
 
     /**
-     * Imported queries whose source CR report belonged to a course.
+     * Decode a block_instances configdata value.
      *
-     * @param int $courseid Course id.
-     * @return int[] Sorted query ids.
+     * @param string $configdata Base64 serialised config.
+     * @return \stdClass
      */
-    private static function course_queryids(int $courseid): array {
+    private static function decode_config(string $configdata): \stdClass {
+        $raw = base64_decode($configdata);
+        $config = $raw === '' ? false : @unserialize($raw, ['allowed_classes' => [\stdClass::class]]);
+        return $config instanceof \stdClass ? $config : new \stdClass();
+    }
+
+    /**
+     * Ids of queries imported from Configurable Reports that are not yet published.
+     *
+     * @return int[]
+     */
+    private static function unpublished_imports(): array {
         global $DB;
 
         $mapped = $DB->get_records_select(
@@ -148,41 +147,35 @@ class cr_block_migrate {
             'plugin = :plugin AND ' . $DB->sql_like('name', ':p'),
             ['plugin' => 'report_sql', 'p' => cr_import::MAP_PREFIX . '%']
         );
-        $queryids = [];
+        $drafts = [];
         foreach ($mapped as $row) {
-            $crid = (int) substr($row->name, strlen(cr_import::MAP_PREFIX));
-            $crcourse = $DB->get_field('block_configurable_reports', 'courseid', ['id' => $crid]);
-            $queryid = (int) $row->value;
-            $matches = $crcourse !== false && (int) $crcourse === $courseid;
-            if ($matches && $DB->record_exists(query::TABLE, ['id' => $queryid])) {
-                $queryids[] = $queryid;
+            $status = $DB->get_field(query::TABLE, 'status', ['id' => (int) $row->value]);
+            if ($status !== false && $status !== query::STATUS_PUBLISHED) {
+                $drafts[(int) $row->value] = (int) $row->value;
             }
         }
-        sort($queryids);
-        return $queryids;
+        return array_values($drafts);
     }
 
     /**
-     * Find a replacement block already placed for a query alongside an old instance.
+     * Whether a list-mode replacement is already placed alongside an old instance.
      *
      * @param \stdClass $inst Old instance row.
-     * @param int $queryid Target query id.
      * @return bool
      */
-    private static function find_replacement(\stdClass $inst, int $queryid): bool {
+    private static function has_replacement(\stdClass $inst): bool {
         global $DB;
 
         $rows = $DB->get_records('block_instances', [
             'blockname' => self::NEW_BLOCK,
             'parentcontextid' => $inst->parentcontextid,
             'defaultregion' => $inst->defaultregion,
+            'defaultweight' => $inst->defaultweight,
             'pagetypepattern' => $inst->pagetypepattern,
             'subpagepattern' => $inst->subpagepattern,
         ]);
         foreach ($rows as $row) {
-            $raw = base64_decode((string) $row->configdata);
-            $config = (object) (@unserialize($raw, ['allowed_classes' => [\stdClass::class]]) ?: []);
-            if ((int) ($config->queryid ?? 0) === $queryid) {
+            if ((self::decode_config((string) $row->configdata)->displaymode ?? '') === 'list') {
                 return true;
             }
         }
@@ -193,10 +186,10 @@ class cr_block_migrate {
      * Create a block_sqlreports instance with the same placement as an old block.
      *
      * @param \stdClass $inst Old instance row.
-     * @param int $queryid Query the new block displays.
+     * @param \stdClass $config New block configuration.
      * @return int New instance id.
      */
-    private static function create_replacement(\stdClass $inst, int $queryid): int {
+    private static function create_replacement(\stdClass $inst, \stdClass $config): int {
         global $DB;
 
         $now = time();
@@ -209,7 +202,7 @@ class cr_block_migrate {
             'subpagepattern' => $inst->subpagepattern,
             'defaultregion' => $inst->defaultregion,
             'defaultweight' => $inst->defaultweight,
-            'configdata' => base64_encode(serialize((object) ['queryid' => $queryid])),
+            'configdata' => base64_encode(serialize($config)),
             'timecreated' => $now,
             'timemodified' => $now,
         ];

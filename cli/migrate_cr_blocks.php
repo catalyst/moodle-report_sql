@@ -47,9 +47,10 @@ if ($options['help']) {
     cli_writeln(<<<'HELP'
 Replace block_configurable_reports blocks with block_sqlreports blocks.
 
-Each old block becomes one new block per imported report of its course, in the same
-region/weight/page pattern. Imported queries are drafts: publish them and set an audience.
-BCR "global" reports and permissions are not migrated.
+Each old block becomes one block_sqlreports block in "list" display mode, in the same
+region/weight/page pattern, keeping its title and its course/global report list settings.
+Imported queries are drafts: publish them and set an audience so they appear in the list.
+BCR permissions are not migrated.
 
 Options:
   -h, --help   Print this help.
