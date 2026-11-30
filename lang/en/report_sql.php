@@ -213,6 +213,9 @@ $string['crimport:title_help'] = 'Imports the SQL reports stored in the Configur
 Each report is decoded and run through a fixed translation: MySQL date functions become portable %%TIMESTAMP%% / %%EPOCH%% / %%NOW%% tokens, double-quoted strings become single-quoted, and a literal ? in a string is rebuilt with chr(63). Reports using features that cannot be converted (such as %%USERID%% or interactive %%FILTER%% tokens) are listed as rejected with a reason.
 
 Imported reports land as draft SQL data sources owned by you and must be published before they go live. No AI is used — every conversion is a fixed rule.';
+$string['crblocks:reasoncontext'] = 'Block is not in a course context; only course blocks can be migrated.';
+$string['crblocks:reasonnoblock'] = 'block_sqlreports is not installed, so blocks cannot be migrated.';
+$string['crblocks:reasonnoreports'] = 'No imported Configurable Reports queries are mapped to this course; import the reports first.';
 $string['crimport:unavailable'] = 'The Configurable Reports block (block_configurable_reports) is not installed, so there is nothing to import.';
 $string['customisecolumns'] = 'Customise report';
 $string['customsqlimport:intro'] = 'These are the queries found in the Ad-hoc Database Queries report (report_customsql). Importable queries translate cleanly and will be created as draft SQL data sources owned by you, ready to publish. Rejected queries use features that cannot be converted automatically — port those by hand.';

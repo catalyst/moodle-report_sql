@@ -328,7 +328,8 @@ class transfer {
      * @param array $sources Parsed sources (e.g. from {@see parse()}).
      * @param int[] $selected Indexes into $sources to actually import.
      * @return array Count imported,
-     *         name=>reason of skips, and name=>original courseid of sources demoted to site-wide.
+     *         name=>reason of skips, name=>original courseid of sources demoted to site-wide, and
+     *         source index=>new query id of each created draft.
      */
     public static function import(array $sources, array $selected): array {
         global $DB, $USER;
@@ -337,6 +338,7 @@ class transfer {
         $imported = 0;
         $skipped = [];
         $demoted = [];
+        $ids = [];
 
         foreach ($selected as $index) {
             $index = (int) $index;
@@ -397,10 +399,11 @@ class transfer {
             ];
             $newid = $DB->insert_record(query::TABLE, $record);
             \report_sql\event\query_created::create_and_trigger($newid, $name);
+            $ids[$index] = (int) $newid;
             $imported++;
         }
 
-        return ['imported' => $imported, 'skipped' => $skipped, 'demoted' => $demoted];
+        return ['imported' => $imported, 'skipped' => $skipped, 'demoted' => $demoted, 'ids' => $ids];
     }
 
     /** Absolute path to the sample report views shipped with the plugin. */

@@ -43,6 +43,9 @@ class cr_import {
     /** Configurable Reports DB table. */
     private const CR_TABLE = 'block_configurable_reports';
 
+    /** Plugin-config key prefix storing the CR report id => imported query id map. */
+    public const MAP_PREFIX = 'crimport_map_';
+
     /**
      * Whether the Configurable Reports block is installed (its report table exists).
      *
@@ -157,6 +160,7 @@ class cr_import {
         $sources = [];
         $selected = [];
         $rejected = [];
+        $crids = [];
         foreach ($classified as $id => $info) {
             if (!isset($wanted[$id])) {
                 continue;
@@ -165,12 +169,18 @@ class cr_import {
                 $rejected[$info['name']] = $info['reason'];
                 continue;
             }
+            $crids[count($sources)] = $id;
             $selected[] = count($sources);
             $sources[] = $info['source'];
         }
 
         $result = transfer::import($sources, $selected);
         $result['rejected'] = $rejected;
+
+        // Remember old CR report id -> new query id so block instances can be migrated later.
+        foreach ($result['ids'] as $index => $queryid) {
+            set_config(self::MAP_PREFIX . $crids[$index], $queryid, 'report_sql');
+        }
         return $result;
     }
 

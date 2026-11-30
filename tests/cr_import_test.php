@@ -218,6 +218,62 @@ final class cr_import_test extends \advanced_testcase {
     }
 
     /**
+     * Import and block migration work from the BCR tables alone — no Configurable Reports plugin
+     * code is needed, only its retained tables/rows.
+     */
+    public function test_import_and_block_migration_without_bcr_plugin_code(): void {
+        global $DB;
+        $this->resetAfterTest();
+        if (!cr_import::available()) {
+            $this->markTestSkipped('block_configurable_reports table not present');
+        }
+        if (!\core_component::get_component_directory('block_sqlreports')) {
+            $this->markTestSkipped('block_sqlreports not installed');
+        }
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+
+        $crid = $DB->insert_record('block_configurable_reports', (object) [
+            'courseid'   => $course->id,
+            'ownerid'    => 2,
+            'visible'    => 1,
+            'name'       => 'Legacy report',
+            'summary'    => '',
+            'type'       => 'sql',
+            'components' => self::make_components('SELECT id, fullname FROM {course}'),
+        ]);
+        $result = cr_import::import([$crid]);
+        $this->assertSame(1, $result['imported']);
+        $queryid = (int) get_config('report_sql', cr_import::MAP_PREFIX . $crid);
+        $this->assertTrue($DB->record_exists('report_sql_query', ['id' => $queryid]));
+
+        $now = time();
+        $oldid = $DB->insert_record('block_instances', (object) [
+            'blockname' => 'configurable_reports', 'parentcontextid' => $context->id, 'showinsubcontexts' => 0,
+            'requiredbytheme' => 0, 'pagetypepattern' => 'course-view-*', 'subpagepattern' => null,
+            'defaultregion' => 'side-pre', 'defaultweight' => 3, 'configdata' => '',
+            'timecreated' => $now, 'timemodified' => $now,
+        ]);
+
+        $dry = local\cr_block_migrate::migrate(true);
+        $this->assertSame('migrated', $dry['blocks'][$oldid]['status']);
+        $this->assertTrue($DB->record_exists('block_instances', ['id' => $oldid]));
+
+        $real = local\cr_block_migrate::migrate();
+        $this->assertSame('migrated', $real['blocks'][$oldid]['status']);
+        $this->assertFalse($DB->record_exists('block_instances', ['id' => $oldid]));
+        $new = $DB->get_records('block_instances', ['blockname' => 'sqlreports', 'parentcontextid' => $context->id]);
+        $this->assertCount(1, $new);
+        $block = reset($new);
+        $this->assertSame('side-pre', $block->defaultregion);
+        $this->assertSame([$queryid], $real['drafts']);
+
+        // Idempotent: nothing left to migrate.
+        $this->assertSame([], local\cr_block_migrate::migrate()['blocks']);
+    }
+
+    /**
      * Build a CR `components` blob the way the block stores it: serialize(urlencode_recursive(...))
      * with the config object tagged O:6:"object".
      *
