@@ -51,8 +51,13 @@ class query_updated extends query_event_base {
      * @return string
      */
     public function get_description() {
-        $name = s($this->other['name'] ?? '');
+        $name = $this->other['name'] ?? '';
+        $sql = '';
+        if (!empty($this->other['sqlchanged'])) {
+            $sql = " The SQL was changed from:{$this->format_sql($this->other['oldsql'] ?? '')}" .
+                "to:{$this->format_sql($this->other['newsql'] ?? '')}";
+        }
         return "The user with id '{$this->userid}' updated the ad-hoc query with id " .
-            "'{$this->objectid}' (name '{$name}').";
+            "'{$this->objectid}' (name '{$name}')." . $sql;
     }
 }

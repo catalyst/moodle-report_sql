@@ -1,5 +1,16 @@
 # Changelog
 
+## [2026121704] - 2026-12-22
+
+### Added
+
+- Record an entry in the site log with the old and new SQL whenever a SQL data source is edited.
+
+### Fixed
+
+- Stop a data source being logged as published again each time its SQL is edited.
+- Show names and SQL in the site log as typed, without characters like `&` and `<` turning into codes, and keep the line breaks of the SQL.
+
 ## [2026121703] - 2026-12-22
 
 ### Removed

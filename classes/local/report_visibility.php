@@ -79,18 +79,46 @@ class report_visibility {
             $reportpersistent->save();
         }
 
+        $desired = self::desired_audiences($record, $courseid, $visible);
+
+        // Leave the audiences alone when they already match, so saving doesn't log audience delete/create events.
+        $current = [];
+        foreach (audience_model::get_records(['reportid' => $reportid]) as $audience) {
+            $current[] = [$audience->get('classname'), (string) $audience->get('configdata')];
+        }
+        $wanted = array_map(fn($d) => [ltrim($d[0], '\\'), json_encode($d[1])], $desired);
+        $current = array_map(fn($c) => [ltrim($c[0], '\\'), $c[1]], $current);
+        sort($wanted);
+        sort($current);
+        if ($wanted === $current) {
+            return;
+        }
+
         // Reset any audiences this plugin previously attached to the report.
         foreach (audience_model::get_records(['reportid' => $reportid]) as $audience) {
             $audience->delete();
         }
+        foreach ($desired as [$class, $config]) {
+            $class::create($reportid, $config);
+        }
+    }
 
+    /**
+     * The audiences a query's report should have, as [audience class, config] pairs.
+     *
+     * @param \stdClass $record The query record.
+     * @param int $courseid Effective course id (0 = site-wide).
+     * @param int $visible Whether the query is visible.
+     * @return array[]
+     */
+    private static function desired_audiences(\stdClass $record, int $courseid, int $visible): array {
         $meta = $record->audiencemeta ? json_decode($record->audiencemeta, true) : null;
         $type = is_array($meta) ? ($meta['type'] ?? query::AUDIENCE_DEFAULT) : query::AUDIENCE_DEFAULT;
 
         // Automatic: derive from scope + visibility.
         if ($type === query::AUDIENCE_DEFAULT) {
             if (!$visible) {
-                return;
+                return [];
             }
             if ($courseid > 0) {
                 // Course-scoped reports default to course staff (teacher / non-editing teacher /
@@ -99,43 +127,27 @@ class report_visibility {
                 // the site somehow has no staff roles defined.
                 $roles = self::staff_role_ids();
                 if ($roles) {
-                    courserole::create($reportid, ['courseid' => $courseid, 'roles' => $roles]);
-                } else {
-                    courseparticipant::create($reportid, ['courseid' => $courseid]);
+                    return [[courserole::class, ['courseid' => $courseid, 'roles' => $roles]]];
                 }
-            } else {
-                allusers::create($reportid, []);
+                return [[courseparticipant::class, ['courseid' => $courseid]]];
             }
-            return;
+            return [[allusers::class, []]];
         }
 
-        // Explicit picker choice.
+        // Explicit picker choice. AUDIENCE_NONE (or anything unknown): owner + reportbuilder:viewall only.
         switch ($type) {
             case query::AUDIENCE_ALLUSERS:
-                allusers::create($reportid, []);
-                break;
+                return [[allusers::class, []]];
             case query::AUDIENCE_COURSEPARTICIPANT:
-                if ($courseid > 0) {
-                    courseparticipant::create($reportid, ['courseid' => $courseid]);
-                }
-                break;
+                return $courseid > 0 ? [[courseparticipant::class, ['courseid' => $courseid]]] : [];
             case query::AUDIENCE_COURSEROLE:
                 $roles = array_values(array_filter(array_map('intval', (array) ($meta['roles'] ?? []))));
-                if ($courseid > 0 && $roles) {
-                    courserole::create($reportid, ['courseid' => $courseid, 'roles' => $roles]);
-                }
-                break;
+                return ($courseid > 0 && $roles) ? [[courserole::class, ['courseid' => $courseid, 'roles' => $roles]]] : [];
             case query::AUDIENCE_COHORT:
                 $cohorts = array_values(array_filter(array_map('intval', (array) ($meta['cohorts'] ?? []))));
-                if ($cohorts) {
-                    cohortmember::create($reportid, ['cohorts' => $cohorts]);
-                }
-                break;
-            case query::AUDIENCE_NONE:
-            default:
-                // No audience: owner + reportbuilder:viewall only.
-                break;
+                return $cohorts ? [[cohortmember::class, ['cohorts' => $cohorts]]] : [];
         }
+        return [];
     }
 
     /**

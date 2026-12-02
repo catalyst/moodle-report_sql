@@ -51,7 +51,7 @@ class query_created extends query_event_base {
      * @return string
      */
     public function get_description() {
-        $name = s($this->other['name'] ?? '');
+        $name = $this->other['name'] ?? '';
         return "The user with id '{$this->userid}' created the ad-hoc query with id " .
             "'{$this->objectid}' (name '{$name}').";
     }
