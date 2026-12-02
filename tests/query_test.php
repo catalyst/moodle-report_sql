@@ -365,6 +365,32 @@ final class query_test extends \advanced_testcase {
         }
     }
 
+    public function test_sql_edit_while_published_keeps_per_user_filter_column(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $id = query::save($this->formdata(['querysql' => 'SELECT id, username FROM {user}']));
+        query::get($id)->publish();
+        $DB->set_field(query::TABLE, 'useridcolumn', 'id', ['id' => $id]);
+
+        // Kept when the column survives the SQL change, so the report is never exposed unfiltered.
+        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, firstname FROM {user}']));
+        $this->assertSame('id', $DB->get_field(query::TABLE, 'useridcolumn', ['id' => $id]));
+
+        // Removing it is refused and the previous SQL stays live.
+        try {
+            query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT username FROM {user}']));
+            $this->fail('Expected exception');
+        } catch (\moodle_exception $e) {
+            $record = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
+            $this->assertSame('errscopecolumnremoved', $e->errorcode);
+            $this->assertSame('SELECT id, firstname FROM {user}', $record->querysql);
+            $this->assertSame('id', $record->useridcolumn);
+            $this->assertEqualsCanonicalizing(['id', 'firstname'], array_keys(view::columns($record->viewname)));
+        }
+    }
+
     public function test_duplicate_creates_draft_copy(): void {
         global $DB;
         $this->resetAfterTest();

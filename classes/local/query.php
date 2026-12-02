@@ -678,9 +678,6 @@ class query {
             // filters and blocks) so that existing links and embeds keep working. Columns that no longer exist
             // are removed from the report by republish().
             if ($existing->status === self::STATUS_PUBLISHED && $existing->querysql !== $sql) {
-                $record->useridcolumn = null;
-                $record->coursecolumn = null;
-                $record->pagecoursecolumn = null;
                 $DB->update_record(self::TABLE, $record);
                 self::save_description_files((int) $record->id, $descdraftid, $desctext, $descformat);
                 try {
@@ -894,12 +891,26 @@ class query {
      */
     private function republish(): void {
         $oldcolumns = array_keys($this->columns_meta());
+        $scopecolumns = array_filter([
+            $this->record->useridcolumn,
+            $this->record->coursecolumn,
+            $this->record->pagecoursecolumn,
+        ]);
 
         // PostgreSQL can't rename or remove columns of an existing view with CREATE OR REPLACE.
         view::drop($this->id());
         $this->publish();
 
         $newcolumns = array_keys($this->columns_meta());
+
+        // The per-viewer filter columns limit which rows each viewer sees, so the report must never go live
+        // without them. Throwing here makes save() roll back to the previous SQL.
+        foreach ($scopecolumns as $scopecolumn) {
+            if (!in_array($scopecolumn, $newcolumns, true)) {
+                throw new \moodle_exception('errscopecolumnremoved', 'report_sql', '', $scopecolumn);
+            }
+        }
+
         foreach (array_diff($oldcolumns, $newcolumns) as $removed) {
             foreach (self::bound_report_ids($this->id()) as $reportid) {
                 self::purge_report_column($reportid, $removed);
