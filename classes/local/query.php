@@ -726,7 +726,11 @@ class query {
                     }
                     throw $e;
                 }
-                \report_sql\event\query_updated::create_and_trigger($record->id, $record->name);
+                \report_sql\event\query_updated::create_and_trigger(
+                    $record->id,
+                    $record->name,
+                    self::sql_audit_data($existing->querysql, $sql)
+                );
                 return $record->id;
             }
             // The per-user column is picked from the live view's columns, so only accept it for an
@@ -760,7 +764,11 @@ class query {
             if ($existing->status === self::STATUS_PUBLISHED && !empty($existing->reportid)) {
                 report_visibility::apply(self::get_record($record->id), (int) $existing->reportid);
             }
-            \report_sql\event\query_updated::create_and_trigger($record->id, $record->name);
+            \report_sql\event\query_updated::create_and_trigger(
+                $record->id,
+                $record->name,
+                self::sql_audit_data($existing->querysql, $sql)
+            );
             return $record->id;
         }
 
@@ -820,6 +828,8 @@ class query {
         global $DB;
 
         $this->require_can_modify();
+
+        $wasdraft = $this->record->status !== self::STATUS_PUBLISHED;
 
         // Columns the previous publish exposed, so the bound reports can drop the ones that disappear.
         $oldcolumns   = array_keys($this->columns_meta());
@@ -936,7 +946,25 @@ class query {
             $this->delete_chart_report();
         }
 
-        \report_sql\event\query_published::create_and_trigger($this->id(), $this->name());
+        // Re-publishing an already published query (e.g. rebuilding it after an SQL edit) is an update, which is logged
+        // by the caller, not a new publication.
+        if ($wasdraft) {
+            \report_sql\event\query_published::create_and_trigger($this->id(), $this->name(), ['sql' => $this->sql()]);
+        }
+    }
+
+    /**
+     * Audit trail data for an update event: the old and new SQL when the SQL changed.
+     *
+     * @param string $oldsql
+     * @param string $newsql
+     * @return array
+     */
+    private static function sql_audit_data(string $oldsql, string $newsql): array {
+        if ($oldsql === $newsql) {
+            return [];
+        }
+        return ['sqlchanged' => true, 'oldsql' => $oldsql, 'newsql' => $newsql];
     }
 
     /**

@@ -457,6 +457,94 @@ final class query_test extends \advanced_testcase {
         }
     }
 
+    public function test_event_description_is_plain_text_and_keeps_line_breaks(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $sink = $this->redirectEvents();
+        $id = query::save($this->formdata(['name' => 'A & B', 'querysql' => "SELECT id   \r\n  FROM {user}\n\n\n\nWHERE id < 5"]));
+        query::get($id)->publish();
+        $events = array_values(array_filter(
+            $sink->get_events(),
+            static fn($e) => $e instanceof \report_sql\event\query_published
+        ));
+
+        $description = $events[0]->get_description();
+        $this->assertStringContainsString("(name 'A & B')", $description);
+        $this->assertStringContainsString("The SQL was:\nSELECT id\n  FROM {user}\n\nWHERE id < 5\n", $description);
+    }
+
+    public function test_update_event_records_old_and_new_sql(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $id = query::save($this->formdata(['querysql' => 'SELECT id FROM {user}']));
+        $sink = $this->redirectEvents();
+        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, username FROM {user}']));
+        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, username FROM {user}', 'name' => 'Renamed']));
+        $events = array_values(array_filter(
+            $sink->get_events(),
+            static fn($e) => $e instanceof \report_sql\event\query_updated
+        ));
+
+        $this->assertCount(2, $events);
+        $this->assertTrue($events[0]->other['sqlchanged']);
+        $this->assertSame('SELECT id FROM {user}', $events[0]->other['oldsql']);
+        $this->assertSame('SELECT id, username FROM {user}', $events[0]->other['newsql']);
+        $this->assertStringContainsString(
+            "from:\nSELECT id FROM {user}\nto:\nSELECT id, username FROM {user}\n",
+            $events[0]->get_description()
+        );
+        $this->assertArrayNotHasKey('sqlchanged', $events[1]->other);
+
+        // Editing a published query's SQL logs an update only, not another publish.
+        query::get($id)->publish();
+        $sink->clear();
+        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id FROM {user}']));
+        $this->assertCount(1, $sink->get_events());
+    }
+
+    public function test_publish_event_records_sql(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $id = query::save($this->formdata());
+        $sink = $this->redirectEvents();
+        query::get($id)->publish();
+        $events = array_values(array_filter(
+            $sink->get_events(),
+            static fn($e) => $e instanceof \report_sql\event\query_published
+        ));
+
+        $this->assertCount(1, $events);
+        $this->assertSame('SELECT id FROM {user}', $events[0]->other['sql']);
+    }
+
+    public function test_sql_edit_while_published_does_not_churn_audiences(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $id = query::save($this->formdata(['querysql' => 'SELECT id, username FROM {user}']));
+        query::get($id)->publish();
+        $reportid = (int) query::get($id)->reportid();
+        $before = array_keys(\core_reportbuilder\local\models\audience::get_records(['reportid' => $reportid]));
+        $this->assertNotEmpty($before);
+
+        $sink = $this->redirectEvents();
+        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, firstname FROM {user}']));
+        $audienceevents = array_filter(
+            $sink->get_events(),
+            static fn($e) => $e instanceof \core_reportbuilder\event\audience_created
+                || $e instanceof \core_reportbuilder\event\audience_deleted
+        );
+
+        $this->assertEmpty($audienceevents);
+        $this->assertSame(
+            $before,
+            array_keys(\core_reportbuilder\local\models\audience::get_records(['reportid' => $reportid]))
+        );
+    }
+
     public function test_duplicate_creates_draft_copy(): void {
         global $DB;
         $this->resetAfterTest();

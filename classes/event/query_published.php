@@ -52,8 +52,9 @@ class query_published extends query_event_base {
      * @return string
      */
     public function get_description() {
-        $name = s($this->other['name'] ?? '');
+        $name = $this->other['name'] ?? '';
         return "The user with id '{$this->userid}' published the ad-hoc query with id " .
-            "'{$this->objectid}' (name '{$name}').";
+            "'{$this->objectid}' (name '{$name}')." .
+            (isset($this->other['sql']) ? " The SQL was:{$this->format_sql($this->other['sql'])}" : '');
     }
 }

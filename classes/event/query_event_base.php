@@ -39,13 +39,14 @@ abstract class query_event_base extends \core\event\base {
      *
      * @param int $queryid Query id (objectid).
      * @param string $name Query name, stored in `other` for the log description.
+     * @param array $extra Extra `other` data to record, e.g. the SQL involved for an audit trail.
      * @return void
      */
-    public static function create_and_trigger(int $queryid, string $name): void {
+    public static function create_and_trigger(int $queryid, string $name, array $extra = []): void {
         $event = static::create([
             'objectid' => $queryid,
             'context'  => \context_system::instance(),
-            'other'    => ['name' => $name],
+            'other'    => ['name' => $name] + $extra,
         ]);
         $event->trigger();
     }
@@ -58,6 +59,20 @@ abstract class query_event_base extends \core\event\base {
     protected function init() {
         $this->data['objecttable'] = \report_sql\local\query::TABLE;
         $this->data['edulevel'] = self::LEVEL_OTHER;
+    }
+
+    /**
+     * Format SQL for the log description, which is plain text (the log report escapes it when displaying it).
+     *
+     * The line breaks of the SQL are kept so it stays readable, but trailing spaces and runs of blank lines
+     * are removed. The SQL is put on its own lines, below the text that introduces it.
+     *
+     * @param string $sql
+     * @return string
+     */
+    protected function format_sql(string $sql): string {
+        $sql = preg_replace(['/\r\n?/', '/[ \t]+$/m', '/\n{3,}/'], ["\n", '', "\n\n"], trim($sql));
+        return "\n" . $sql . "\n";
     }
 
     /**
