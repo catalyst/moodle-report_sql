@@ -38,21 +38,8 @@ admin_externalpage_setup('report_sql_importcr');
 $indexurl = new moodle_url('/report/sql/index.php');
 $pageurl = new moodle_url('/report/sql/import_cr.php');
 
-echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('crimport:title', 'report_sql'));
-
-if (!cr_import::available()) {
-    echo $OUTPUT->notification(
-        get_string('crimport:unavailable', 'report_sql'),
-        \core\output\notification::NOTIFY_WARNING
-    );
-    echo html_writer::link($indexurl, get_string('back'));
-    echo $OUTPUT->footer();
-    exit;
-}
-
-// Handle the submitted selection.
-if (optional_param('import', 0, PARAM_BOOL) && confirm_sesskey()) {
+// Handle the submitted selection before any output, so redirect() can send headers.
+if (cr_import::available() && optional_param('import', 0, PARAM_BOOL) && confirm_sesskey()) {
     $ids = optional_param_array('report', [], PARAM_INT);
     if (empty($ids)) {
         redirect(
@@ -77,6 +64,19 @@ if (optional_param('import', 0, PARAM_BOOL) && confirm_sesskey()) {
     }
 
     redirect($indexurl, implode(' ', $messages), null, \core\output\notification::NOTIFY_SUCCESS);
+}
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(get_string('crimport:title', 'report_sql'));
+
+if (!cr_import::available()) {
+    echo $OUTPUT->notification(
+        get_string('crimport:unavailable', 'report_sql'),
+        \core\output\notification::NOTIFY_WARNING
+    );
+    echo html_writer::link($indexurl, get_string('back'));
+    echo $OUTPUT->footer();
+    exit;
 }
 
 $classified = cr_import::discover();

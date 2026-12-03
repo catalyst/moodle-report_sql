@@ -831,7 +831,8 @@ class analyser {
                 $i++;
                 while ($i < $n) {
                     if ($sql[$i] === $close) {
-                        if (($sql[$i + 1] ?? '') === $close) { // Doubled closer is an escape.
+                        // Doubled closer is an escape.
+                        if (($sql[$i + 1] ?? '') === $close) {
                             $out[$i] = ' ';
                             $out[$i + 1] = ' ';
                             $i += 2;

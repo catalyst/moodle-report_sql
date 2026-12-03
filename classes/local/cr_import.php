@@ -190,6 +190,7 @@ class cr_import {
             return '';
         }
         $blob = preg_replace('/O:6:"object"/', 'O:8:"stdClass"', $blob);
+        // phpcs:ignore moodle.PHP.ForbiddenFunctions.Found -- Legacy format requires deserialization, restricted to stdClass.
         $data = @unserialize($blob, ['allowed_classes' => [\stdClass::class]]);
         if (!is_array($data) || !isset($data['customsql']['config'])) {
             return '';
