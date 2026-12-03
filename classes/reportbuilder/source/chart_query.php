@@ -52,6 +52,8 @@ class chart_query extends datasource {
      * Wire the query table as the single-row main table and add the chart column.
      */
     protected function initialise(): void {
+        global $DB;
+
         $reportid = (int) $this->get_report_persistent()->get('id');
         $queryid  = (int) get_config('report_sql', 'queryid_for_report_' . $reportid);
 
@@ -66,6 +68,10 @@ class chart_query extends datasource {
         if ($queryid > 0) {
             $param = database::generate_param_name();
             $this->add_base_condition_sql("{$alias}.id = :{$param}", [$param => $queryid]);
+            // A deleted query returns false here, which only adds the attribute to a report that yields no rows.
+            if (!$DB->get_field(query::TABLE, 'download_visible', ['id' => $queryid], IGNORE_MISSING)) {
+                $this->add_attributes(['data-report-sql-nodownload' => '1']);
+            }
         } else {
             $this->add_base_condition_sql('1 = 0');
         }

@@ -66,6 +66,10 @@ class adhoc_query extends datasource {
             return;
         }
 
+        if (!$query->download_visible()) {
+            $this->add_attributes(['data-report-sql-nodownload' => '1']);
+        }
+
         $viewname = $query->viewname();
         $meta     = $query->columns_meta();
         if (!$viewname || !$meta) {

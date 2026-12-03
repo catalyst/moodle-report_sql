@@ -136,6 +136,7 @@ class customsql_import {
             'querysql'    => $validated,
             'courseid'    => 0,
             'visible'     => 1,
+            'download_visible' => 1,
             'chartmeta'   => null,
         ];
         return $base;

@@ -134,8 +134,12 @@ class cr_import {
             'querysql'    => $validated,
             'courseid'    => self::map_courseid((int) ($rec->courseid ?? 0)),
             'visible'     => (int) ($rec->visible ?? 1) ? 1 : 0,
+            'download_visible' => trim((string) ($rec->export ?? '')) === '' ? 0 : 1,
             'chartmeta'   => null,
         ];
+        if (!$base['source']['download_visible']) {
+            $base['notes'][] = get_string('import_note_nodownload', 'report_sql');
+        }
         return $base;
     }
 
