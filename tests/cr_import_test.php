@@ -250,10 +250,10 @@ final class cr_import_test extends \advanced_testcase {
         $id = $this->create_cr_report('Already here', 'SELECT id, username FROM prefix_user');
         $newid = $this->create_cr_report('Brand new', 'SELECT id, username FROM prefix_user');
 
-        $first = cr_import::import([$id]);
+        $first = cr_import::import([$id], false);
         $this->assertSame(1, $first['imported']);
 
-        $second = cr_import::import([$id, $newid]);
+        $second = cr_import::import([$id, $newid], false);
         $this->assertSame(1, $second['imported']);
         $this->assertArrayHasKey('Already here', $second['skipped']);
         $this->assertSame(1, $DB->count_records('report_sql_query', ['name' => 'Already here']));
@@ -264,7 +264,7 @@ final class cr_import_test extends \advanced_testcase {
     }
 
     /**
-     * Publishing is opt-in: imports stay drafts unless asked, and publish when requested.
+     * Imports publish by default (matching the form) and stay drafts when publishing is off.
      */
     public function test_import_publishes_only_when_requested(): void {
         global $DB;
@@ -273,14 +273,14 @@ final class cr_import_test extends \advanced_testcase {
         $draftid = $this->create_cr_report('Stay draft', 'SELECT id, username FROM prefix_user');
         $liveid = $this->create_cr_report('Go live', 'SELECT id, username FROM prefix_user');
 
-        $draft = cr_import::import([$draftid]);
+        $draft = cr_import::import([$draftid], false);
         $this->assertSame(0, $draft['published']);
         $this->assertSame(
             \report_sql\local\query::STATUS_DRAFT,
             $DB->get_field('report_sql_query', 'status', ['name' => 'Stay draft'])
         );
 
-        $live = cr_import::import([$liveid], true);
+        $live = cr_import::import([$liveid]);
         $this->assertSame(1, $live['published']);
         $this->assertSame([], $live['publishfailed']);
         $this->assertSame(

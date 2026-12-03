@@ -52,8 +52,8 @@ if (cr_import::available() && optional_param('import', 0, PARAM_BOOL) && confirm
 
     $result = cr_import::import(
         $ids,
-        optional_param('publish', 0, PARAM_BOOL),
-        optional_param('skipexisting', 0, PARAM_BOOL)
+        optional_param('publish', 1, PARAM_BOOL),
+        optional_param('skipexisting', 1, PARAM_BOOL)
     );
 
     $messages = [get_string('importdone', 'report_sql', $result['imported'])];
@@ -160,6 +160,7 @@ if (empty($importable)) {
     echo html_writer::table($table);
 
     echo html_writer::div(
+        html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'skipexisting', 'value' => 0]) .
         html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'skipexisting', 'value' => 1,
             'checked' => 'checked', 'id' => 'cr_skipexisting', 'class' => 'mr-1']) .
         html_writer::label(get_string('crimport:skipexisting', 'report_sql'), 'cr_skipexisting') .
@@ -167,6 +168,7 @@ if (empty($importable)) {
         'mt-2'
     );
     echo html_writer::div(
+        html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'publish', 'value' => 0]) .
         html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'publish', 'value' => 1,
             'checked' => 'checked', 'id' => 'cr_publish', 'class' => 'mr-1']) .
         html_writer::label(get_string('crimport:publish', 'report_sql'), 'cr_publish') .

@@ -150,13 +150,13 @@ class cr_import {
      * published straight away (CR had no publish concept, so migrated reports were already live).
      *
      * @param int[] $ids CR report ids selected by the admin.
-     * @param bool $publish Publish each imported draft.
+     * @param bool $publish Publish each imported draft (default on, matching the form).
      * @param bool $skipexisting Skip reports whose name matches an existing SQL report.
      * @return array{imported:int,skipped:array<string,string>,demoted:array<string,int>,
      *         rejected:array<string,string>,publishfailed:array<string,string>,published:int}
      *         import() result plus names rejected at classify time and publish outcomes.
      */
-    public static function import(array $ids, bool $publish = false, bool $skipexisting = true): array {
+    public static function import(array $ids, bool $publish = true, bool $skipexisting = true): array {
         global $DB;
 
         $wanted = array_flip(array_map('intval', $ids));
@@ -170,12 +170,16 @@ class cr_import {
             if (!isset($wanted[$id])) {
                 continue;
             }
-            if ($skipexisting && $DB->record_exists(query::TABLE, ['name' => $info['name']])) {
-                $existing[$info['name']] = get_string('crimport:reasonexists', 'report_sql');
+            // Case-insensitive, DB-agnostic name match.
+            if (
+                $skipexisting
+                && $DB->record_exists_select(query::TABLE, $DB->sql_equal('name', ':name', false), ['name' => $info['name']])
+            ) {
+                $existing[self::unique_label($existing, $info['name'], $id)] = get_string('crimport:reasonexists', 'report_sql');
                 continue;
             }
             if ($info['verdict'] !== 'import' || $info['source'] === null) {
-                $rejected[$info['name']] = $info['reason'];
+                $rejected[self::unique_label($rejected, $info['name'], $id)] = $info['reason'];
                 continue;
             }
             $selected[] = count($sources);
@@ -199,6 +203,19 @@ class cr_import {
             }
         }
         return $result;
+    }
+
+    /**
+     * Label a report for a name-keyed result list, disambiguating duplicate names by CR id so
+     * reports sharing a name do not overwrite each other's messages.
+     *
+     * @param array $taken Result list keyed by label.
+     * @param string $name Report name.
+     * @param int $id CR report id.
+     * @return string
+     */
+    private static function unique_label(array $taken, string $name, int $id): string {
+        return isset($taken[$name]) ? $name . ' (#' . $id . ')' : $name;
     }
 
     /**
