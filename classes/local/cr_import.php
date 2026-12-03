@@ -253,7 +253,7 @@ class cr_import {
      * @param string[] $notes Collected human-readable notes (passed by reference).
      * @return array{sql:string,fatal:?string}
      */
-    private static function rewrite_tokens(string $sql, array &$notes): array {
+    protected static function rewrite_tokens(string $sql, array &$notes): array {
         // Faithful CR substitutions: STARTTIME/ENDTIME are the time-range filter bounds CR fills with
         // 0 and a far-future epoch when no range is chosen; DEBUG is a flag CR strips from the SQL.
         $direct = [
