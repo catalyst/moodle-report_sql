@@ -146,23 +146,40 @@ class cr_import {
      * 'import', and feeds them to {@see transfer::import()} so they share the standard re-validation,
      * courseid-demotion and draft-creation path.
      *
+     * Reports whose name matches an existing query can be skipped, and imported drafts are optionally
+     * published straight away (CR had no publish concept, so migrated reports were already live).
+     *
      * @param int[] $ids CR report ids selected by the admin.
+     * @param bool $publish Publish each imported draft (default on, matching the form).
+     * @param bool $skipexisting Skip reports whose name matches an existing SQL report.
      * @return array{imported:int,skipped:array<string,string>,demoted:array<string,int>,
-     *         rejected:array<string,string>} import() result plus names rejected at classify time.
+     *         rejected:array<string,string>,publishfailed:array<string,string>,published:int}
+     *         import() result plus names rejected at classify time and publish outcomes.
      */
-    public static function import(array $ids): array {
+    public static function import(array $ids, bool $publish = true, bool $skipexisting = true): array {
+        global $DB;
+
         $wanted = array_flip(array_map('intval', $ids));
         $classified = self::discover();
 
         $sources = [];
         $selected = [];
         $rejected = [];
+        $existing = [];
         foreach ($classified as $id => $info) {
             if (!isset($wanted[$id])) {
                 continue;
             }
+            // Case-insensitive, DB-agnostic name match.
+            if (
+                $skipexisting
+                && $DB->record_exists_select(query::TABLE, $DB->sql_equal('name', ':name', false), ['name' => $info['name']])
+            ) {
+                $existing[self::unique_label($existing, $info['name'], $id)] = get_string('crimport:reasonexists', 'report_sql');
+                continue;
+            }
             if ($info['verdict'] !== 'import' || $info['source'] === null) {
-                $rejected[$info['name']] = $info['reason'];
+                $rejected[self::unique_label($rejected, $info['name'], $id)] = $info['reason'];
                 continue;
             }
             $selected[] = count($sources);
@@ -171,7 +188,34 @@ class cr_import {
 
         $result = transfer::import($sources, $selected);
         $result['rejected'] = $rejected;
+        $result['skipped'] += $existing;
+
+        $result['published'] = 0;
+        $result['publishfailed'] = [];
+        if ($publish) {
+            foreach ($result['ids'] as $name => $queryid) {
+                try {
+                    query::get($queryid)->publish();
+                    $result['published']++;
+                } catch (\Throwable $e) {
+                    $result['publishfailed'][$name] = $e->getMessage();
+                }
+            }
+        }
         return $result;
+    }
+
+    /**
+     * Label a report for a name-keyed result list, disambiguating duplicate names by CR id so
+     * reports sharing a name do not overwrite each other's messages.
+     *
+     * @param array $taken Result list keyed by label.
+     * @param string $name Report name.
+     * @param int $id CR report id.
+     * @return string
+     */
+    private static function unique_label(array $taken, string $name, int $id): string {
+        return isset($taken[$name]) ? $name . ' (#' . $id . ')' : $name;
     }
 
     /**

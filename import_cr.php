@@ -50,14 +50,29 @@ if (cr_import::available() && optional_param('import', 0, PARAM_BOOL) && confirm
         );
     }
 
-    $result = cr_import::import($ids);
+    $result = cr_import::import(
+        $ids,
+        optional_param('publish', 1, PARAM_BOOL),
+        optional_param('skipexisting', 1, PARAM_BOOL)
+    );
 
     $messages = [get_string('importdone', 'report_sql', $result['imported'])];
+    if (!empty($result['published'])) {
+        $messages[] = get_string('crimport:published', 'report_sql', $result['published']);
+    }
+    foreach ($result['publishfailed'] as $name => $error) {
+        $messages[] = get_string('crimport:publishfailed', 'report_sql', $name . ' (' . $error . ')');
+    }
     if (!empty($result['demoted'])) {
         $messages[] = get_string('importdemoted', 'report_sql', implode(', ', array_keys($result['demoted'])));
     }
     if (!empty($result['skipped'])) {
-        $messages[] = get_string('importskipped', 'report_sql', implode(', ', array_keys($result['skipped'])));
+        $reasons = array_map(
+            static fn(string $name, string $reason): string => $name . ' (' . $reason . ')',
+            array_keys($result['skipped']),
+            $result['skipped']
+        );
+        $messages[] = get_string('crimport:skipped', 'report_sql', implode(', ', $reasons));
     }
     if (!empty($result['rejected'])) {
         $messages[] = get_string('importskipped', 'report_sql', implode(', ', array_keys($result['rejected'])));
@@ -92,11 +107,26 @@ if (empty($importable)) {
         \core\output\notification::NOTIFY_INFO
     );
 } else {
-    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $pageurl->out(false)]);
+    $PAGE->requires->js_call_amd('report_sql/samples', 'init');
+    echo html_writer::start_tag('form', [
+        'method' => 'post',
+        'action' => $pageurl->out(false),
+        'data-region' => 'samples-form',
+    ]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'import', 'value' => 1]);
 
     echo $OUTPUT->heading(get_string('crimport:importableheading', 'report_sql'), 3);
+
+    echo html_writer::div(
+        html_writer::tag('button', get_string('samples:selectall', 'report_sql'), [
+            'type' => 'button', 'class' => 'btn btn-secondary btn-sm mr-1', 'data-action' => 'select-all',
+        ]) .
+        html_writer::tag('button', get_string('samples:selectnone', 'report_sql'), [
+            'type' => 'button', 'class' => 'btn btn-secondary btn-sm', 'data-action' => 'select-none',
+        ]),
+        'mb-2'
+    );
 
     $table = new html_table();
     $table->head = [
@@ -111,6 +141,7 @@ if (empty($importable)) {
             'name'    => 'report[]',
             'value'   => $id,
             'checked' => 'checked',
+            'data-region' => 'sample-checkbox',
             'id'      => 'cr_report_' . $id,
         ]);
         $notes = $info['notes']
@@ -128,6 +159,22 @@ if (empty($importable)) {
     }
     echo html_writer::table($table);
 
+    echo html_writer::div(
+        html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'skipexisting', 'value' => 0]) .
+        html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'skipexisting', 'value' => 1,
+            'checked' => 'checked', 'id' => 'cr_skipexisting', 'class' => 'mr-1']) .
+        html_writer::label(get_string('crimport:skipexisting', 'report_sql'), 'cr_skipexisting') .
+        $OUTPUT->help_icon('crimport:skipexisting', 'report_sql'),
+        'mt-2'
+    );
+    echo html_writer::div(
+        html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'publish', 'value' => 0]) .
+        html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'publish', 'value' => 1,
+            'checked' => 'checked', 'id' => 'cr_publish', 'class' => 'mr-1']) .
+        html_writer::label(get_string('crimport:publish', 'report_sql'), 'cr_publish') .
+        $OUTPUT->help_icon('crimport:publish', 'report_sql'),
+        'mt-2'
+    );
     echo html_writer::div(
         html_writer::empty_tag('input', [
             'type'  => 'submit',
