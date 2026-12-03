@@ -218,6 +218,78 @@ final class cr_import_test extends \advanced_testcase {
     }
 
     /**
+     * Insert a CR SQL report row for the import() tests.
+     *
+     * @param string $name
+     * @param string $sql
+     * @return int The new CR report id.
+     */
+    private function create_cr_report(string $name, string $sql): int {
+        global $DB;
+        if (!cr_import::available()) {
+            $this->markTestSkipped('Configurable Reports is not installed.');
+        }
+        return $DB->insert_record('block_configurable_reports', (object) [
+            'courseid'   => 1,
+            'ownerid'    => 2,
+            'name'       => $name,
+            'type'       => 'sql',
+            'components' => self::make_components($sql),
+            'visible'    => 1,
+            'summary'    => '',
+        ]);
+    }
+
+    /**
+     * A report matching an existing query is skipped by default, but imported when skipping is off.
+     */
+    public function test_import_skips_existing_by_name_unless_disabled(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $id = $this->create_cr_report('Already here', 'SELECT id, username FROM prefix_user');
+        $newid = $this->create_cr_report('Brand new', 'SELECT id, username FROM prefix_user');
+
+        $first = cr_import::import([$id]);
+        $this->assertSame(1, $first['imported']);
+
+        $second = cr_import::import([$id, $newid]);
+        $this->assertSame(1, $second['imported']);
+        $this->assertArrayHasKey('Already here', $second['skipped']);
+        $this->assertSame(1, $DB->count_records('report_sql_query', ['name' => 'Already here']));
+
+        $third = cr_import::import([$id], false, false);
+        $this->assertSame(1, $third['imported']);
+        $this->assertSame(2, $DB->count_records('report_sql_query', ['name' => 'Already here']));
+    }
+
+    /**
+     * Publishing is opt-in: imports stay drafts unless asked, and publish when requested.
+     */
+    public function test_import_publishes_only_when_requested(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $draftid = $this->create_cr_report('Stay draft', 'SELECT id, username FROM prefix_user');
+        $liveid = $this->create_cr_report('Go live', 'SELECT id, username FROM prefix_user');
+
+        $draft = cr_import::import([$draftid]);
+        $this->assertSame(0, $draft['published']);
+        $this->assertSame(
+            \report_sql\local\query::STATUS_DRAFT,
+            $DB->get_field('report_sql_query', 'status', ['name' => 'Stay draft'])
+        );
+
+        $live = cr_import::import([$liveid], true);
+        $this->assertSame(1, $live['published']);
+        $this->assertSame([], $live['publishfailed']);
+        $this->assertSame(
+            \report_sql\local\query::STATUS_PUBLISHED,
+            $DB->get_field('report_sql_query', 'status', ['name' => 'Go live'])
+        );
+    }
+
+    /**
      * Build a CR `components` blob the way the block stores it: serialize(urlencode_recursive(...))
      * with the config object tagged O:6:"object".
      *
