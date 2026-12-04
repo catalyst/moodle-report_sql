@@ -71,6 +71,10 @@ final class query_test extends \advanced_testcase {
         $this->assertSame((int) $USER->id, (int) $record->ownerid);
         $this->assertNull($record->viewname);
         $this->assertNull($record->reportid);
+        $this->assertSame(1, (int) $record->download_visible);
+
+        $hiddenid = query::save($this->formdata(['name' => 'Hidden download', 'download_visible' => 0]));
+        $this->assertSame(0, (int) $DB->get_field(query::TABLE, 'download_visible', ['id' => $hiddenid]));
     }
 
     public function test_save_updates_existing_record_in_place(): void {
@@ -84,6 +88,12 @@ final class query_test extends \advanced_testcase {
         $this->assertSame($id, $sameid);
         $this->assertSame('Renamed', $DB->get_field(query::TABLE, 'name', ['id' => $id]));
         $this->assertSame(1, $DB->count_records(query::TABLE));
+
+        query::save($this->formdata(['id' => $id, 'download_visible' => 0]));
+        $this->assertSame(0, (int) $DB->get_field(query::TABLE, 'download_visible', ['id' => $id]));
+
+        query::save($this->formdata(['id' => $id]));
+        $this->assertSame(1, (int) $DB->get_field(query::TABLE, 'download_visible', ['id' => $id]));
     }
 
     public function test_publish_sets_status_view_report_and_columnsmeta(): void {

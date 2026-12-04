@@ -134,6 +134,59 @@ final class transfer_test extends \advanced_testcase {
         $this->assertSame('courseid', $imported->pagecoursecolumn);
     }
 
+    /**
+     * download_visible survives an export/import round trip, including when switched off.
+     */
+    public function test_download_visible_round_trips(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $srcid = $DB->insert_record(query::TABLE, (object) [
+            'name'             => 'No download source',
+            'description'      => '',
+            'querysql'         => 'SELECT id FROM {course}',
+            'courseid'         => 0,
+            'visible'          => 1,
+            'download_visible' => 0,
+            'ownerid'          => 2,
+            'status'           => query::STATUS_DRAFT,
+            'timecreated'      => time(),
+            'timemodified'     => time(),
+        ]);
+
+        $sources = transfer::parse(json_encode(transfer::export([$srcid])));
+        $this->assertSame(0, $sources[0]['download_visible']);
+        $DB->delete_records(query::TABLE, ['id' => $srcid]);
+
+        transfer::import($sources, [0]);
+        $imported = $DB->get_record(
+            query::TABLE,
+            ['name' => 'No download source', 'status' => query::STATUS_DRAFT],
+            '*',
+            MUST_EXIST
+        );
+        $this->assertSame(0, (int) $imported->download_visible);
+    }
+
+    /**
+     * Files exported before download_visible existed import with downloads shown.
+     */
+    public function test_download_visible_defaults_for_old_files(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $payload = transfer::export([]);
+        $payload['sources'] = [[
+            'name'        => 'Old file',
+            'description' => '',
+            'querysql'    => 'SELECT id FROM {course}',
+            'visible'     => 1,
+        ]];
+        $sources = transfer::parse(json_encode($payload));
+        $this->assertSame(1, $sources[0]['download_visible']);
+    }
+
     public function test_import_omitted_pagecoursecolumn_is_null(): void {
         global $DB;
         $this->resetAfterTest();

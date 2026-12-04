@@ -136,6 +136,7 @@ class customsql_import {
             'querysql'    => $validated,
             'courseid'    => 0,
             'visible'     => 1,
+            'download_visible' => 1,
             'chartmeta'   => null,
         ];
         return $base;
@@ -183,7 +184,7 @@ class customsql_import {
      * @param string[] $notes Collected human-readable notes (passed by reference).
      * @return array{sql:string,fatal:?string}
      */
-    private static function rewrite_tokens(string $sql, array &$notes): array {
+    protected static function rewrite_tokens(string $sql, array &$notes): array {
         // Time-range bounds customsql fills from its report period; with no period chosen it uses 0
         // and a far-future epoch, the same neutral bounds cr_import applies.
         $direct = [

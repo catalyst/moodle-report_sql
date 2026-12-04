@@ -31,6 +31,8 @@
                COMMENT="Course this query is bound to; 0 means site-wide."/>
         <FIELD NAME="visible" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"
                COMMENT="Hidden queries are excluded from the per-course list."/>
+        <FIELD NAME="download_visible" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"
+               COMMENT="0 hides the download button on the published report and chart. Cosmetic only: users who can view the report can still fetch it directly."/>
         <FIELD NAME="useridcolumn" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false"
                COMMENT="Output column matched against the viewing user's id; NULL = no per-user filter."/>
         <FIELD NAME="coursecolumn" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false"

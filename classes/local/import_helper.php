@@ -40,6 +40,15 @@ use report_sql\local\sql\view;
  */
 trait import_helper {
     /**
+     * Rewrite source-specific placeholder tokens to their RS equivalents, or reject unmappable ones.
+     *
+     * @param string $sql
+     * @param string[] $notes Collected human-readable notes (passed by reference).
+     * @return array{sql:string,fatal:?string}
+     */
+    abstract protected static function rewrite_tokens(string $sql, array &$notes): array;
+
+    /**
      * Apply the deterministic translation passes to a decoded query.
      *
      * @param string $sql Decoded source SQL.
