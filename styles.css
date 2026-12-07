@@ -118,3 +118,8 @@
     white-space: pre-wrap;
     word-break: break-word;
 }
+
+/* Hidden download button for queries with the "Show download button" option off. */
+[data-report-sql-nodownload] .dataformatselector {
+    display: none;
+}

@@ -74,19 +74,20 @@ class transfer {
      */
     private static function record_to_source(\stdClass $rec): array {
         $source = [
-            'name'        => (string) $rec->name,
-            'description' => (string) ($rec->description ?? ''),
+            'name'              => (string) $rec->name,
+            'description'       => (string) ($rec->description ?? ''),
             // The format travels; any embedded image *files* do not (JSON is text-only), so a
             // rich description imports as prose with its @@PLUGINFILE@@ image refs unresolved.
             'descriptionformat' => (int) ($rec->descriptionformat ?? FORMAT_HTML),
-            'querysql'    => (string) $rec->querysql,
-            'courseid'    => (int) ($rec->courseid ?? 0),
-            'visible'     => (int) ($rec->visible ?? 1),
-            'chartmeta'   => $rec->chartmeta ? json_decode($rec->chartmeta, true) : null,
+            'querysql'          => (string) $rec->querysql,
+            'courseid'          => (int) ($rec->courseid ?? 0),
+            'visible'           => (int) ($rec->visible ?? 1),
+            'download_visible'  => (int) ($rec->download_visible ?? 1),
+            'chartmeta'         => $rec->chartmeta ? json_decode($rec->chartmeta, true) : null,
             // The page-course filter column travels so a shared/sample query keeps its per-course
             // block scoping. It names an output column, so it stays valid across sites (unlike the
             // courseid, which is site-specific). Empty when the query has no page-course scoping.
-            'pagecoursecolumn' => (string) ($rec->pagecoursecolumn ?? ''),
+            'pagecoursecolumn'  => (string) ($rec->pagecoursecolumn ?? ''),
         ];
 
         // Auto-detected third-party plugin dependencies, from the tables the SQL references. Baked
@@ -126,15 +127,16 @@ class transfer {
                 continue;
             }
             $sources[] = [
-                'name'        => (string) $raw['name'],
-                'description' => (string) ($raw['description'] ?? ''),
+                'name'              => (string) $raw['name'],
+                'description'       => (string) ($raw['description'] ?? ''),
                 'descriptionformat' => (int) ($raw['descriptionformat'] ?? FORMAT_HTML),
-                'querysql'    => (string) $raw['querysql'],
-                'courseid'    => (int) ($raw['courseid'] ?? 0),
-                'visible'     => (int) ($raw['visible'] ?? 1),
-                'chartmeta'   => isset($raw['chartmeta']) && is_array($raw['chartmeta'])
+                'querysql'          => (string) $raw['querysql'],
+                'courseid'          => (int) ($raw['courseid'] ?? 0),
+                'visible'           => (int) ($raw['visible'] ?? 1),
+                'download_visible'  => (int) ($raw['download_visible'] ?? 1),
+                'chartmeta'         => isset($raw['chartmeta']) && is_array($raw['chartmeta'])
                     ? $raw['chartmeta'] : null,
-                'pagecoursecolumn' => clean_param((string) ($raw['pagecoursecolumn'] ?? ''), PARAM_ALPHANUMEXT),
+                'pagecoursecolumn'  => clean_param((string) ($raw['pagecoursecolumn'] ?? ''), PARAM_ALPHANUMEXT),
                 // Frankenstyle component(s) this source needs on the target site (e.g. a sample
                 // over a third-party plugin's tables). Absent/empty = core-only, always usable.
                 // A source whose required plugin is missing is filtered out of the browse UI by
@@ -378,24 +380,25 @@ class transfer {
             }
 
             $record = (object) [
-                'name'         => $name,
-                'description'  => (string) ($source['description'] ?? ''),
+                'name'              => $name,
+                'description'       => (string) ($source['description'] ?? ''),
                 'descriptionformat' => (int) ($source['descriptionformat'] ?? FORMAT_HTML),
-                'querysql'     => $sql,
-                'courseid'     => $courseid,
-                'visible'      => (int) ($source['visible'] ?? 1),
-                'chartmeta'    => !empty($source['chartmeta']) ? json_encode($source['chartmeta']) : null,
+                'querysql'          => $sql,
+                'courseid'          => $courseid,
+                'visible'           => (int) ($source['visible'] ?? 1),
+                'download_visible'  => (int) ($source['download_visible'] ?? 1),
+                'chartmeta'         => !empty($source['chartmeta']) ? json_encode($source['chartmeta']) : null,
                 // Page-course column names an output column of this query's SQL; if the SQL was
                 // rewritten to no longer produce it, the draft's owner can clear it in the edit form
                 // and publish/fetch fails closed until then. Empty string stores as NULL (unscoped).
-                'pagecoursecolumn' => ($source['pagecoursecolumn'] ?? '') !== '' ? $source['pagecoursecolumn'] : null,
-                'ownerid'      => (int) $USER->id,
-                'status'       => query::STATUS_DRAFT,
-                'viewname'     => null,
-                'reportid'     => null,
-                'columnsmeta'  => null,
-                'timecreated'  => $now,
-                'timemodified' => $now,
+                'pagecoursecolumn'  => ($source['pagecoursecolumn'] ?? '') !== '' ? $source['pagecoursecolumn'] : null,
+                'ownerid'           => (int) $USER->id,
+                'status'            => query::STATUS_DRAFT,
+                'viewname'          => null,
+                'reportid'          => null,
+                'columnsmeta'       => null,
+                'timecreated'       => $now,
+                'timemodified'      => $now,
             ];
             $newid = $DB->insert_record(query::TABLE, $record);
             \report_sql\event\query_created::create_and_trigger($newid, $name);

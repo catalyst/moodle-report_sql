@@ -88,6 +88,9 @@ $rows = $q->fetch_rows_for_viewer($rowlimit);
 
 // CSV export — stream and exit before any HTML output.
 if ($format === 'csv') {
+    if (!$q->download_visible()) {
+        throw new moodle_exception('downloaddisabled', 'report_sql');
+    }
     $filename = clean_filename($rec->name) . '.csv';
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -167,16 +170,18 @@ $actions = html_writer::link(
         get_string('back'),
     ['class' => 'btn btn-secondary btn-sm mr-2']
 );
-$actions .= html_writer::link(
-    $csvurl,
-    get_string('chartexportcsv', 'report_sql'),
-    ['class' => 'btn btn-secondary btn-sm mr-2']
-);
-$actions .= html_writer::tag(
-    'button',
-    get_string('chartdownloadpng', 'report_sql'),
-    ['id' => 'report-sql-download-png', 'class' => 'btn btn-secondary btn-sm mr-2']
-);
+if ($q->download_visible()) {
+    $actions .= html_writer::link(
+        $csvurl,
+        get_string('chartexportcsv', 'report_sql'),
+        ['class' => 'btn btn-secondary btn-sm mr-2']
+    );
+    $actions .= html_writer::tag(
+        'button',
+        get_string('chartdownloadpng', 'report_sql'),
+        ['id' => 'report-sql-download-png', 'class' => 'btn btn-secondary btn-sm mr-2']
+    );
+}
 $actions .= html_writer::tag(
     'button',
     get_string('chartprint', 'report_sql'),

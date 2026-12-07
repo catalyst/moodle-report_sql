@@ -225,6 +225,17 @@ class edit_query_form extends moodleform {
         );
         $mform->setDefault('visible', 1);
         $mform->addHelpButton('visible', 'visible', 'report_sql');
+
+        $mform->addElement(
+            'advcheckbox',
+            'download_visible',
+            get_string('download_visible', 'report_sql'),
+            ' ',
+            null,
+            [0, 1]
+        );
+        $mform->setDefault('download_visible', 1);
+        $mform->addHelpButton('download_visible', 'download_visible', 'report_sql');
     }
 
     /**

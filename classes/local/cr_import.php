@@ -129,13 +129,17 @@ class cr_import {
         $base['verdict'] = 'import';
         $base['notes'] = array_merge($converted['notes'], validator::get_warnings());
         $base['source'] = [
-            'name'        => (string) $rec->name,
-            'description' => self::clean_summary((string) ($rec->summary ?? '')),
-            'querysql'    => $validated,
-            'courseid'    => self::map_courseid((int) ($rec->courseid ?? 0)),
-            'visible'     => (int) ($rec->visible ?? 1) ? 1 : 0,
-            'chartmeta'   => null,
+            'name'             => (string) $rec->name,
+            'description'      => self::clean_summary((string) ($rec->summary ?? '')),
+            'querysql'         => $validated,
+            'courseid'         => self::map_courseid((int) ($rec->courseid ?? 0)),
+            'visible'          => (int) ($rec->visible ?? 1) ? 1 : 0,
+            'download_visible' => trim((string) ($rec->export ?? '')) === '' ? 0 : 1,
+            'chartmeta'        => null,
         ];
+        if (!$base['source']['download_visible']) {
+            $base['notes'][] = get_string('import_note_nodownload', 'report_sql');
+        }
         return $base;
     }
 
@@ -253,7 +257,7 @@ class cr_import {
      * @param string[] $notes Collected human-readable notes (passed by reference).
      * @return array{sql:string,fatal:?string}
      */
-    private static function rewrite_tokens(string $sql, array &$notes): array {
+    protected static function rewrite_tokens(string $sql, array &$notes): array {
         // Faithful CR substitutions: STARTTIME/ENDTIME are the time-range filter bounds CR fills with
         // 0 and a far-future epoch when no range is chosen; DEBUG is a flag CR strips from the SQL.
         $direct = [

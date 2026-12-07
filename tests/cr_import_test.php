@@ -200,6 +200,45 @@ final class cr_import_test extends \advanced_testcase {
     }
 
     /**
+     * A BCR report with no export formats enabled imports with its download button hidden.
+     */
+    public function test_classify_no_export_formats_hides_download(): void {
+        $this->resetAfterTest();
+        $rec = (object) [
+            'id'         => 3,
+            'name'       => 'Not exported',
+            'type'       => 'sql',
+            'components' => self::make_components('SELECT id FROM prefix_user'),
+            'courseid'   => 1,
+            'visible'    => 1,
+            'summary'    => '',
+            'export'     => '',
+        ];
+        $info = cr_import::classify($rec);
+        $this->assertSame(0, $info['source']['download_visible']);
+        $this->assertNotEmpty($info['notes']);
+    }
+
+    /**
+     * Any enabled BCR export format keeps the download button on the imported report.
+     */
+    public function test_classify_enabled_export_format_keeps_download(): void {
+        $this->resetAfterTest();
+        $rec = (object) [
+            'id'         => 4,
+            'name'       => 'Exported',
+            'type'       => 'sql',
+            'components' => self::make_components('SELECT id FROM prefix_user'),
+            'courseid'   => 1,
+            'visible'    => 1,
+            'summary'    => '',
+            'export'     => 'csv,json',
+        ];
+        $info = cr_import::classify($rec);
+        $this->assertSame(1, $info['source']['download_visible']);
+    }
+
+    /**
      * A SQL report referencing a table that does not exist fails the live dry-run.
      */
     public function test_classify_rejects_dead_table(): void {

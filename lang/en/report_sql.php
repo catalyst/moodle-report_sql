@@ -525,6 +525,10 @@ $string['useridcolumn'] = 'Restrict to viewing user';
 $string['useridcolumn_help'] = 'Optionally scope this report so each person sees only rows that belong to them. Pick the output column holding a user id; at view time the report shows only rows where that column equals the id of the logged-in user. Leave as "Choose a column…" to show all rows to everyone in the audience.';
 $string['useridfilter'] = 'Per-user filter';
 $string['viewchart'] = 'View chart';
+$string['download_visible'] = 'Show download button';
+$string['download_visible_help'] = 'When unchecked, the download button is not shown on the published report and chart.';
+$string['import_note_nodownload'] = 'Configurable Reports had no export formats enabled, so the download button is hidden on this query. Tick "Show download button" to show it.';
+$string['downloaddisabled'] = 'Downloads are disabled for this report.';
 $string['visible'] = 'Visible';
 $string['visible_help'] = 'Controls whether this published SQL data source appears in the listing page. When unchecked, users with the view capability cannot see it. The underlying database view and report still exist — administrators and authors with the viewall capability can still see it.
 
