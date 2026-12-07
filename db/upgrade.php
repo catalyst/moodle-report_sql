@@ -44,7 +44,7 @@ function xmldb_report_sql_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026082800, 'report', 'sql');
     }
 
-    if ($oldversion < 2026112003) {
+    if ($oldversion < 2026120700) {
         // Per-query switch for the download button on published reports and charts.
         // Existing queries keep their downloads visible.
         $table = new xmldb_table('report_sql_query');
@@ -52,7 +52,7 @@ function xmldb_report_sql_upgrade($oldversion) {
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        upgrade_plugin_savepoint(true, 2026112003, 'report', 'sql');
+        upgrade_plugin_savepoint(true, 2026120700, 'report', 'sql');
     }
 
     return true;
