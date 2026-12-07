@@ -129,13 +129,13 @@ class cr_import {
         $base['verdict'] = 'import';
         $base['notes'] = array_merge($converted['notes'], validator::get_warnings());
         $base['source'] = [
-            'name'        => (string) $rec->name,
-            'description' => self::clean_summary((string) ($rec->summary ?? '')),
-            'querysql'    => $validated,
-            'courseid'    => self::map_courseid((int) ($rec->courseid ?? 0)),
-            'visible'     => (int) ($rec->visible ?? 1) ? 1 : 0,
+            'name'             => (string) $rec->name,
+            'description'      => self::clean_summary((string) ($rec->summary ?? '')),
+            'querysql'         => $validated,
+            'courseid'         => self::map_courseid((int) ($rec->courseid ?? 0)),
+            'visible'          => (int) ($rec->visible ?? 1) ? 1 : 0,
             'download_visible' => trim((string) ($rec->export ?? '')) === '' ? 0 : 1,
-            'chartmeta'   => null,
+            'chartmeta'        => null,
         ];
         if (!$base['source']['download_visible']) {
             $base['notes'][] = get_string('import_note_nodownload', 'report_sql');

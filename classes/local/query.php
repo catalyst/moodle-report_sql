@@ -649,15 +649,15 @@ class query {
         }
 
         $record = (object) [
-            'name'         => (string) $data->name,
-            'description'  => $desctext,
+            'name'              => (string) $data->name,
+            'description'       => $desctext,
             'descriptionformat' => $descformat,
-            'querysql'     => $sql,
-            'courseid'     => (int) ($data->courseid ?? 0),
-            'visible'      => isset($data->visible) ? (int) (bool) $data->visible : 1,
-            'download_visible' => isset($data->download_visible) ? (int) (bool) $data->download_visible : 1,
-            'audiencemeta' => report_visibility::build_audiencemeta($data),
-            'timemodified' => $now,
+            'querysql'          => $sql,
+            'courseid'          => (int) ($data->courseid ?? 0),
+            'visible'           => isset($data->visible) ? (int) (bool) $data->visible : 1,
+            'download_visible'  => isset($data->download_visible) ? (int) (bool) $data->download_visible : 1,
+            'audiencemeta'      => report_visibility::build_audiencemeta($data),
+            'timemodified'      => $now,
         ];
 
         if (isset($data->chart_type)) {
@@ -1109,21 +1109,21 @@ class query {
 
         $now = time();
         $copy = (object) [
-            'name'         => get_string('copyof', 'report_sql', $this->name()),
-            'description'  => $desctext,
+            'name'              => get_string('copyof', 'report_sql', $this->name()),
+            'description'       => $desctext,
             'descriptionformat' => (int) ($this->record->descriptionformat ?? FORMAT_HTML),
-            'querysql'     => $this->sql(),
-            'courseid'     => $this->courseid(),
-            'visible'      => (int) ($this->record->visible ?? 1),
-            'download_visible' => (int) ($this->record->download_visible ?? 1),
-            'chartmeta'    => $this->record->chartmeta ?: null,
-            'ownerid'      => (int) $USER->id,
-            'status'       => self::STATUS_DRAFT,
-            'viewname'     => null,
-            'reportid'     => null,
-            'columnsmeta'  => null,
-            'timecreated'  => $now,
-            'timemodified' => $now,
+            'querysql'          => $this->sql(),
+            'courseid'          => $this->courseid(),
+            'visible'           => (int) ($this->record->visible ?? 1),
+            'download_visible'  => (int) ($this->record->download_visible ?? 1),
+            'chartmeta'         => $this->record->chartmeta ?: null,
+            'ownerid'           => (int) $USER->id,
+            'status'            => self::STATUS_DRAFT,
+            'viewname'          => null,
+            'reportid'          => null,
+            'columnsmeta'       => null,
+            'timecreated'       => $now,
+            'timemodified'      => $now,
         ];
 
         $newid = $DB->insert_record(self::TABLE, $copy);

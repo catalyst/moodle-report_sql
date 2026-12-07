@@ -131,13 +131,13 @@ class customsql_import {
         $base['verdict'] = 'import';
         $base['notes'] = array_merge($converted['notes'], validator::get_warnings());
         $base['source'] = [
-            'name'        => (string) ($rec->displayname ?? ''),
-            'description' => self::clean_summary((string) ($rec->description ?? '')),
-            'querysql'    => $validated,
-            'courseid'    => 0,
-            'visible'     => 1,
+            'name'             => (string) ($rec->displayname ?? ''),
+            'description'      => self::clean_summary((string) ($rec->description ?? '')),
+            'querysql'         => $validated,
+            'courseid'         => 0,
+            'visible'          => 1,
             'download_visible' => 1,
-            'chartmeta'   => null,
+            'chartmeta'        => null,
         ];
         return $base;
     }
