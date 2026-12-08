@@ -245,6 +245,7 @@ $string['editreport'] = 'Edit in report builder';
 $string['embedcodecopied'] = 'Embed code copied';
 $string['embedcodecopy'] = 'Copy embed code';
 $string['entityquery'] = 'SQL data source';
+$string['errscopecolumnremoved'] = 'The column "{$a}" limits which rows each viewer sees, so it cannot be removed from a published report. Keep the column, or unpublish the report first.';
 $string['erraliasspaces'] = 'The column alias "{$a}" contains spaces. Column aliases in SQL Report cannot have spaces — use an underscore or camel case instead, e.g. SELECT firstname AS first_name FROM user. You can rename the column with a space after publishing, using Report Builder.';
 $string['erraudiencecohortsempty'] = 'Choose at least one cohort.';
 $string['erraudiencecourse'] = 'This audience applies to a course. Choose a course scope above before selecting it.';
