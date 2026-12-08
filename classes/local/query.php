@@ -686,14 +686,21 @@ class query {
                     ''
                 );
             }
-            // SQL change while published: rebuild the view in place and keep the report (and its id, audiences,
-            // filters and blocks) so that existing links and embeds keep working. Columns that no longer exist
-            // are removed from the report by republish().
+            // SQL change while published. An approver rebuilds the view in place and keeps the report (and its id,
+            // audiences, filters and blocks), so existing links and embeds keep working. Columns that no longer
+            // exist are removed from the report by publish(). Anyone else can't republish: the query goes back to
+            // draft, keeping its report id, until an approver publishes it again.
             if ($existing->status === self::STATUS_PUBLISHED && $existing->querysql !== $sql) {
                 $DB->update_record(self::TABLE, $record);
                 self::save_description_files((int) $record->id, $descdraftid, $desctext, $descformat);
+                $query = self::get((int) $record->id);
+                if (!has_capability('report/sql:approve', \context_system::instance())) {
+                    $query->unpublish();
+                    \report_sql\event\query_updated::create_and_trigger($record->id, $record->name);
+                    return $record->id;
+                }
                 try {
-                    self::get((int) $record->id)->republish();
+                    $query->republish();
                 } catch (\Throwable $e) {
                     // The new SQL can't be published, so restore the old SQL, metadata and view. The new view
                     // may already exist, and some databases can't replace a view with different columns.

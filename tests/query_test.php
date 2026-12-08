@@ -357,6 +357,46 @@ final class query_test extends \advanced_testcase {
         $this->assertNotContains('adhoc:username', $identifiers);
     }
 
+    public function test_author_sql_edit_while_published_moves_to_draft_keeping_report(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        // An author who can't approve owns the query, then an approver publishes it.
+        $author = $this->author_without_approve();
+        $this->setUser($author);
+        $id = query::save($this->formdata(['name' => 'Author owned']));
+
+        $this->setAdminUser();
+        query::get($id)->publish();
+        $reportid = (int) query::get($id)->reportid();
+
+        $this->setUser($author);
+        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, firstname FROM {user}']));
+
+        $record = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
+        $this->assertSame(query::STATUS_DRAFT, $record->status);
+        $this->assertSame('SELECT id, firstname FROM {user}', $record->querysql);
+        $this->assertNull($record->viewname);
+        $this->assertEquals($reportid, $record->reportid);
+        $this->assertEquals($id, get_config('report_sql', 'queryid_for_report_' . $reportid));
+    }
+
+    /**
+     * An author who can save queries but cannot approve (publish) them.
+     *
+     * @return \stdClass
+     */
+    private function author_without_approve(): \stdClass {
+        $gen  = $this->getDataGenerator();
+        $user = $gen->create_user();
+        $syscontext = \context_system::instance();
+        $roleid = $gen->create_role();
+        assign_capability('report/sql:author', CAP_ALLOW, $roleid, $syscontext->id, true);
+        role_assign($roleid, $user->id, $syscontext->id);
+        accesslib_clear_all_caches_for_unit_testing();
+        return $user;
+    }
+
     public function test_sql_edit_while_published_keeps_report(): void {
         global $DB;
         $this->resetAfterTest();
