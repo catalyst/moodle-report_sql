@@ -488,12 +488,6 @@ class edit_query_form extends moodleform {
         // Authors get a plain Save (draft); approvers additionally get a one-click Save & publish so
         // they don't have to round-trip through the index page to publish. The capability is also
         // re-checked in edit.php before publishing — the button is convenience, not the gate.
-        if (!empty($this->_customdata['republishwarning'])) {
-            $mform->addElement('static', 'republishwarning', '', \html_writer::div(
-                get_string('republishwarning', 'report_sql'),
-                'alert alert-warning'
-            ));
-        }
         $buttonarray = [];
         $buttonarray[] = $mform->createElement('submit', 'submitbutton', get_string('savechanges'));
         if (!empty($this->_customdata['canpublish'])) {
@@ -513,5 +507,15 @@ class edit_query_form extends moodleform {
         $buttonarray[] = $mform->createElement('cancel');
         $mform->addGroup($buttonarray, 'buttonar', '', [' '], false);
         $mform->closeHeaderBefore('buttonar');
+
+        // Non-approvers get a confirmation modal on Save, explaining what saving will do.
+        if (!empty($this->_customdata['warningkey'])) {
+            global $PAGE;
+            $PAGE->requires->js_call_amd('report_sql/save_confirm', 'init', [
+                'id_submitbutton',
+                get_string('confirm'),
+                \html_writer::div(get_string($this->_customdata['warningkey'], 'report_sql')),
+            ]);
+        }
     }
 }

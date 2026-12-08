@@ -101,7 +101,9 @@ $mform = new edit_query_form(null, [
     'courseid' => $formcourseid,
     'canpublish' => $canpublish,
     'justpublished' => $justpublished,
-    'republishwarning' => $existing && $existing->status === query::STATUS_PUBLISHED && !$canpublish,
+    'warningkey' => $canpublish ? null : (
+        $existing && $existing->status === query::STATUS_PUBLISHED ? 'republishwarning' : 'draftwarning'
+    ),
 ]);
 
 // Consolidate form defaults into one object so AI generation can override querysql.
