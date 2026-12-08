@@ -102,7 +102,7 @@ $mform = new edit_query_form(null, [
     'canpublish' => $canpublish,
     'justpublished' => $justpublished,
     'warningkey' => $canpublish ? null : (
-        $existing && $existing->status === query::STATUS_PUBLISHED ? 'republishwarning' : 'draftwarning'
+        $existing && $existing->status === query::STATUS_PUBLISHED ? 'republishwarning' : null
     ),
 ]);
 
