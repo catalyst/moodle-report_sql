@@ -104,7 +104,7 @@ The RB context + audience logic lives in `classes/local/report_visibility.php` (
 
 The method is **idempotent**: it deletes existing audiences for the report before re-adding, so re-publishing or toggling visibility never accumulates duplicates. These reports are created solely by this plugin, so wiping their audiences is safe.
 
-Two of the audience classes are **custom** — core ships no "enrolled in / has a role in course X" audience. Both are generated programmatically by this plugin (via `report_visibility::apply()` / `query::publish()`), and are also standalone-usable: their `get_config_form()` has real widgets (a `course` AJAX picker, plus a role autocomplete for `courserole`), and `user_can_add()` gates on `report/sql:approve` (+ at least one assignable course-level role for `courserole`), so core RB's own "Add audience" picker at `/reportbuilder/edit.php#audience` lists them too — a user can attach either one to *any* RB report, unrelated to this plugin. `get_description()` resolves the bound course's name (and role names) at render time rather than a static string, since the course is no longer always this query's own scope. `user_can_edit()` additionally requires the bound course still to exist:
+Two of the audience classes are **custom** — core ships no "enrolled in / has a role in course X" audience. Both are generated programmatically by this plugin (via `report_visibility::apply()` / `query::publish()`), and are also standalone-usable: their `get_config_form()` has real widgets (a `course` AJAX picker, plus a role autocomplete for `courserole`), and `user_can_add()` gates on `report/sql:author` (+ at least one assignable course-level role for `courserole`), so core RB's own "Add audience" picker at `/reportbuilder/edit.php#audience` lists them too — a user can attach either one to *any* RB report, unrelated to this plugin. `get_description()` resolves the bound course's name (and role names) at render time rather than a static string, since the course is no longer always this query's own scope. `user_can_edit()` additionally requires the bound course still to exist:
 - `courseparticipant` (`classes/reportbuilder/audience/courseparticipant.php`) — active enrolments in a course; `configdata` = `['courseid' => int]`.
 - `courserole` (`classes/reportbuilder/audience/courserole.php`) — users holding given roles in a course; `configdata` = `['courseid' => int, 'roles' => int[]]`.
 
@@ -208,13 +208,12 @@ The `queryid_for_report_<id>` config entries in `config_plugins` are the foreign
 
 | Capability | Scope | Who |
 |---|---|---|
-| `author` | system | Write/save queries |
-| `approve` | system | Publish/unpublish |
+| `author` | system | Write/save/publish/unpublish queries |
 | `viewall` | system | See all queries |
 | `view` | system or course | See published queries |
 | `viewown` | course | Course-level teacher view |
 
-`query::visible_to_current_user()` implements all five visibility rules — but only for the plugin's own pages. Who can open the generated RB report is enforced separately by core RB's context + audience, set at publish via `apply_report_visibility()` (see [Report visibility](#report-visibility-who-can-open-the-report)).
+`query::visible_to_current_user()` implements all four visibility rules — but only for the plugin's own pages. Who can open the generated RB report is enforced separately by core RB's context + audience, set at publish via `apply_report_visibility()` (see [Report visibility](#report-visibility-who-can-open-the-report)).
 
 **Admin tree registration** (`settings.php`): the index `admin_externalpage` (under `reports`) is registered **outside** the `if ($hassiteconfig)` guard with cap `report/sql:author`, so the **Site administration → Reports → SQL Report** menu entry shows for the author role without `moodle/site:config`. The **samples** externalpage (`report_sql_samples`, hidden, under `reports`) is likewise registered outside the guard with cap `report/sql:author`, so any author can browse/import bundled samples. The settings page itself (denylist, AI toggle, etc.) and the admin-only externalpages (testview, createrole) stay **inside** the guard.
 

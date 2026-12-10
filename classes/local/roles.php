@@ -34,17 +34,15 @@ class roles {
 
     /**
      * Create — or update in place — the "Report author" role and grant it the chosen capabilities at
-     * the system context. Always grants :author (the role's purpose); :approve and :viewall are
+     * the system context. Always grants :author (the role's purpose); :viewall is
      * optional. Idempotent: re-running with different options re-grants/removes the optional caps and
      * never creates a duplicate role (matched by shortname).
      *
-     * @param bool $approve Also grant report/sql:approve (publish/unpublish).
      * @param bool $viewall Also grant report/sql:viewall (see all report views).
      * @param bool $aigenerate Also grant local/sqlchat:use (AI SQL generation), if that plugin is installed.
      * @return array{created: bool, roleid: int} 'created' is false when the role already existed.
      */
     public static function create_report_author_role(
-        bool $approve = true,
         bool $viewall = true,
         bool $aigenerate = false
     ): array {
@@ -85,7 +83,7 @@ class roles {
 
         // Optional capabilities: grant when chosen, otherwise clear any previous grant so re-running
         // the form with a box unticked actually removes that permission.
-        foreach (['approve' => $approve, 'viewall' => $viewall] as $cap => $wanted) {
+        foreach (['viewall' => $viewall] as $cap => $wanted) {
             $capname = 'report/sql:' . $cap;
             if ($wanted) {
                 assign_capability($capname, CAP_ALLOW, $roleid, $syscontext->id, true);

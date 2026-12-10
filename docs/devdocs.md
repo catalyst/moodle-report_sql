@@ -418,13 +418,12 @@ its context row goes with it, leaving any report placed in that course context w
 
 | Capability | Scope | Who / what |
 |---|---|---|
-| `report/sql:author` | system | Write/save queries |
-| `report/sql:approve` | system | Publish / unpublish |
+| `report/sql:author` | system | Write, save, publish / unpublish queries |
 | `report/sql:viewall` | system | See all queries |
 | `report/sql:view` | system or course | See published queries |
 | `report/sql:viewown` | course | Course-level teacher view |
 
-`query::visible_to_current_user()` implements all five rules — **but only for the plugin's own
+`query::visible_to_current_user()` implements all four rules — **but only for the plugin's own
 pages**. Who can open the generated RB report is enforced separately by core RB context + audience
 (see §5).
 

@@ -96,22 +96,22 @@ class courseparticipant extends base {
     }
 
     /**
-     * Anyone with approve capability can add this audience type (its own course picker lets
+     * Anyone with author capability can add this audience type (its own course picker lets
      * them choose the course, independent of any report_sql query).
      *
      * @return bool
      */
     public function user_can_add(): bool {
-        return has_capability('report/sql:approve', context_system::instance());
+        return has_capability('report/sql:author', context_system::instance());
     }
 
     /**
-     * Editable while the bound course still exists and the user retains approve capability.
+     * Editable while the bound course still exists and the user retains author capability.
      *
      * @return bool
      */
     public function user_can_edit(): bool {
-        if (!has_capability('report/sql:approve', context_system::instance())) {
+        if (!has_capability('report/sql:author', context_system::instance())) {
             return false;
         }
 

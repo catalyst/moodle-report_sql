@@ -153,7 +153,7 @@ class query {
      * Whether the current user is allowed to modify (edit / delete / publish) this query.
      *
      * Queries owned by a site administrator are locked to site administrators: no capability
-     * (author / approve / viewall) lets a non-admin change an admin-created query. Queries owned
+     * (author / viewall) lets a non-admin change an admin-created query. Queries owned
      * by non-admins keep the normal owner/viewall rules enforced by the caller.
      *
      * @return bool
@@ -363,7 +363,6 @@ class query {
         $syscontext = \context_system::instance();
         if (
             has_capability('report/sql:author', $syscontext) ||
-            has_capability('report/sql:approve', $syscontext) ||
             has_capability('report/sql:viewall', $syscontext)
         ) {
             return true;

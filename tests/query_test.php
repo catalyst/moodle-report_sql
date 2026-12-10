@@ -610,7 +610,7 @@ final class query_test extends \advanced_testcase {
     }
 
     /**
-     * Create a non-admin user holding author + approve + viewall at system context, to prove the
+     * Create a non-admin user holding author + viewall at system context, to prove the
      * admin-owner lockdown overrides capability rather than being just another missing cap.
      *
      * @return \stdClass The created user.
@@ -620,7 +620,7 @@ final class query_test extends \advanced_testcase {
         $user = $gen->create_user();
         $syscontext = \context_system::instance();
         $roleid = $gen->create_role();
-        foreach (['author', 'approve', 'viewall'] as $cap) {
+        foreach (['author', 'viewall'] as $cap) {
             assign_capability('report/sql:' . $cap, CAP_ALLOW, $roleid, $syscontext->id, true);
         }
         role_assign($roleid, $user->id, $syscontext->id);

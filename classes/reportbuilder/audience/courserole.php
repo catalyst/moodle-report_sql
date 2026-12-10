@@ -140,14 +140,14 @@ class courserole extends base {
     }
 
     /**
-     * Anyone with approve capability and at least one assignable course-level role can add
+     * Anyone with author capability and at least one assignable course-level role can add
      * this audience type (its own course + role picker let them configure it, independent of
      * any report_sql query).
      *
      * @return bool
      */
     public function user_can_add(): bool {
-        if (!has_capability('report/sql:approve', context_system::instance())) {
+        if (!has_capability('report/sql:author', context_system::instance())) {
             return false;
         }
 
@@ -155,12 +155,12 @@ class courserole extends base {
     }
 
     /**
-     * Editable while the bound course still exists and the user retains approve capability.
+     * Editable while the bound course still exists and the user retains author capability.
      *
      * @return bool
      */
     public function user_can_edit(): bool {
-        if (!has_capability('report/sql:approve', context_system::instance())) {
+        if (!has_capability('report/sql:author', context_system::instance())) {
             return false;
         }
 

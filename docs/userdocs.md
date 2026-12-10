@@ -54,8 +54,7 @@ Confirm the privileges from **Site admin → Reports → SQL Report → Run data
 
 | Capability | Scope | Lets you |
 |---|---|---|
-| `report/sql:author` | System | Write and save report views |
-| `report/sql:approve` | System | Publish / unpublish report views |
+| `report/sql:author` | System | Write, save, publish and unpublish report views |
 | `report/sql:view` | System or course | Run published report views |
 | `report/sql:viewall` | System | See every report view, regardless of audience |
 | `report/sql:viewown` | Course | Run report views in your own course |
@@ -66,7 +65,7 @@ Assign these to roles at **Site admin → Users → Permissions → Define roles
 
 ### Letting non-administrators author reports
 
-By default only **site managers** (and site admins) can author report views, because `author`, `approve`, and `viewall` are defined at the **system** context and ship on the Manager archetype. A Manager assigned only in a **course or category** does **not** get them — authoring is always a site-wide privilege.
+By default only **site managers** (and site admins) can author report views, because `author` and `viewall` are defined at the **system** context and ship on the Manager archetype. A Manager assigned only in a **course or category** does **not** get them — authoring is always a site-wide privilege.
 
 To let specific trusted people author and publish reports without making them full site Managers, create a dedicated role:
 
@@ -74,13 +73,12 @@ To let specific trusted people author and publish reports without making them fu
 2. Start from **No role / archetype**.
 3. Under **Context types where this role may be assigned**, tick **System**.
 4. Name it e.g. *Report author*, and **Allow**:
-   - `report/sql:author` — write and save report views.
-   - `report/sql:approve` — publish them (omit this if a separate approver should publish).
+   - `report/sql:author` — write, save and publish report views.
    - `report/sql:viewall` — see and manage everyone's report views (optional).
    - `local/sqlchat:use` — **only if AI SQL generation is enabled.** The AI question box is served by the separate `local_sqlchat` plugin and gated by its own capability (ships on Manager only). Without this, an author clicking **Generate SQL** gets *"you do not currently have permissions to do that."*
 5. Save, then assign people via **Site admin → Users → Permissions → Assign system roles → Report author**.
 
-Holders can then create report views **anywhere** (authoring is system-wide; there is no per-course authoring) and — with `approve` — publish them.
+Holders can then create report views **anywhere** (authoring is system-wide; there is no per-course authoring) and publish them.
 
 > **Finding the page.** The **SQL Report** entry under *Site administration → Reports* is gated by `report/sql:author` alone — holders of the role see it without needing `moodle/site:config`. The plugin's **admin settings** (denylist, AI, etc.) remain admin-only. A report author therefore lands on the list page from the Reports menu; they do not see the rest of Site administration.
 
