@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026121703] - 2026-12-22
+
+### Removed
+
+- Remove the separate approver permission. Anyone who can author a report can now publish it, and changing the SQL of a published report no longer sends it back to draft.
+
 ## [2026121702] - 2026-12-22
 
 ### Fixed

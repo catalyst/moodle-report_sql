@@ -45,7 +45,7 @@ final class roles_test extends \advanced_testcase {
         return $val === false ? null : (int) $val;
     }
 
-    public function test_create_grants_all_three_when_requested(): void {
+    public function test_create_grants_all_when_requested(): void {
         global $DB;
         $this->resetAfterTest();
 
@@ -56,7 +56,6 @@ final class roles_test extends \advanced_testcase {
         $this->assertSame($result['roleid'], (int) $role->id);
 
         $this->assertSame(CAP_ALLOW, $this->role_cap((int) $role->id, 'report/sql:author'));
-        $this->assertSame(CAP_ALLOW, $this->role_cap((int) $role->id, 'report/sql:approve'));
         $this->assertSame(CAP_ALLOW, $this->role_cap((int) $role->id, 'report/sql:viewall'));
 
         // Assignable at system context only.
@@ -71,7 +70,6 @@ final class roles_test extends \advanced_testcase {
         $roleid = $result['roleid'];
 
         $this->assertSame(CAP_ALLOW, $this->role_cap($roleid, 'report/sql:author'));
-        $this->assertNull($this->role_cap($roleid, 'report/sql:approve'));
         $this->assertNull($this->role_cap($roleid, 'report/sql:viewall'));
     }
 
@@ -89,7 +87,6 @@ final class roles_test extends \advanced_testcase {
         $this->assertSame(1, $DB->count_records('role', ['shortname' => roles::REPORT_AUTHOR_SHORTNAME]));
 
         $this->assertSame(CAP_ALLOW, $this->role_cap($second['roleid'], 'report/sql:author'));
-        $this->assertNull($this->role_cap($second['roleid'], 'report/sql:approve'));
         $this->assertNull($this->role_cap($second['roleid'], 'report/sql:viewall'));
     }
 
@@ -102,7 +99,6 @@ final class roles_test extends \advanced_testcase {
         role_assign($result['roleid'], $user->id, $syscontext->id);
 
         $this->assertTrue(has_capability('report/sql:author', $syscontext, $user->id));
-        $this->assertTrue(has_capability('report/sql:approve', $syscontext, $user->id));
         $this->assertTrue(has_capability('report/sql:viewall', $syscontext, $user->id));
     }
 }

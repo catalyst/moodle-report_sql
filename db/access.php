@@ -44,14 +44,6 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
-    'report/sql:approve' => [
-        'riskbitmask' => RISK_PERSONAL | RISK_DATALOSS,
-        'captype'     => 'write',
-        'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes'  => [
-            'manager' => CAP_ALLOW,
-        ],
-    ],
     'report/sql:view' => [
         'captype'     => 'read',
         'contextlevel' => CONTEXT_COURSE,
