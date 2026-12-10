@@ -153,7 +153,7 @@ class query {
      * Whether the current user is allowed to modify (edit / delete / publish) this query.
      *
      * Queries owned by a site administrator are locked to site administrators: no capability
-     * (author / approve / viewall) lets a non-admin change an admin-created query. Queries owned
+     * (author / viewall) lets a non-admin change an admin-created query. Queries owned
      * by non-admins keep the normal owner/viewall rules enforced by the caller.
      *
      * @return bool
@@ -363,7 +363,6 @@ class query {
         $syscontext = \context_system::instance();
         if (
             has_capability('report/sql:author', $syscontext) ||
-            has_capability('report/sql:approve', $syscontext) ||
             has_capability('report/sql:viewall', $syscontext)
         ) {
             return true;
@@ -698,19 +697,13 @@ class query {
                     ''
                 );
             }
-            // SQL change while published. An approver rebuilds the view in place and keeps the report (and its id,
-            // audiences, filters and blocks), so existing links and embeds keep working. Columns that no longer
-            // exist are removed from the report by publish(). Anyone else can't republish: the query goes back to
-            // draft, keeping its report id, until an approver publishes it again.
+            // SQL change while published. Rebuild the view in place and keep the report (and its id, audiences,
+            // filters and blocks), so existing links and embeds keep working. Columns that no longer exist are
+            // removed from the report by publish().
             if ($existing->status === self::STATUS_PUBLISHED && $existing->querysql !== $sql) {
                 $DB->update_record(self::TABLE, $record);
                 self::save_description_files((int) $record->id, $descdraftid, $desctext, $descformat);
                 $query = self::get((int) $record->id);
-                if (!has_capability('report/sql:approve', \context_system::instance())) {
-                    $query->unpublish();
-                    \report_sql\event\query_updated::create_and_trigger($record->id, $record->name);
-                    return $record->id;
-                }
                 try {
                     $query->republish();
                 } catch (\Throwable $e) {
