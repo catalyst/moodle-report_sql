@@ -513,7 +513,7 @@ class query {
             $dateformat = $this->column_dateformat((string) $col);
             $textcase   = $this->column_textcase((string) $col);
             if ($dateformat !== null) {
-                $formatters[$i] = static fn($v) => $v === null || $v === '' ? '' : userdate((int) $v, $dateformat, 99, false);
+                $formatters[$i] = static fn($v) => empty($v) ? '' : userdate((int) $v, $dateformat, 99, false);
             } else if ($textcase !== '') {
                 $formatters[$i] = static fn($v) => chart_presenter::format_textcase((string) $v, $textcase);
             }
