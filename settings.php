@@ -98,7 +98,8 @@ if ($hassiteconfig) {
         get_string('settings:denycolumns_desc', 'report_sql'),
         'password,passwordhash,password_hash,secret,client_secret,sesskey,sid,apikey,api_key,' .
         'token,accesstoken,refreshtoken,sharekey,salt,hash,signature,privatekey,private_key,' .
-        'clientid,client_id',
+        'clientid,client_id,enrolmentkey,quitpassword,moderatorpass,viewerpass,guestpassword,' .
+        'consumerkey,consumersecret,resourcekey,servicesalt,pushid',
         PARAM_TEXT
     ));
 
@@ -108,6 +109,18 @@ if ($hassiteconfig) {
         get_string('settings:denytables_desc', 'report_sql'),
         \report_sql\local\sql\validator::default_denytables(),
         PARAM_TEXT
+    ));
+
+    // Read-only: set by a system admin in config.php ($CFG->report_sql_denytables), on top of the list above.
+    $configtables = \report_sql\local\sql\validator::config_denytables();
+    $settings->add(new admin_setting_description(
+        'report_sql/denytablesconfig',
+        get_string('settings:denytablesconfig', 'report_sql'),
+        get_string(
+            'settings:denytablesconfig_desc',
+            'report_sql',
+            $configtables ? '<code>' . s(implode(', ', $configtables)) . '</code>' : get_string('none')
+        )
     ));
 
     $settings->add(new admin_setting_configcheckbox(

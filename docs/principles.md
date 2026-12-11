@@ -47,13 +47,16 @@ It does not protect against:
     - core config: `config`, `config_plugins`, `config_log`, `adminpresets_it`
     - passwords: `user_password_history`, `user_password_resets`
     - sessions: `sessions`, `mnet_session`
-    - OAuth2: issuer, endpoint, field mapping, access and refresh tokens, system account, linked
-      logins, backpack tokens
-    - web service tokens: `external_tokens`, `external_services`, `external_services_users`,
-      `lti_access_tokens`, `enrol_lti_lti2_share_key`
-    - keys and secrets: `user_private_key`, `tool_mfa_secrets`, `messageinbound_datakeys`,
-      `message_airnotifier_devices`
-    - tasks: `task_adhoc`
+    - OAuth2: issuer (client secret), access and refresh tokens, system account, linked
+      logins (confirm tokens), backpack tokens and credentials (`badge_backpack_oauth2`, `badge_backpack`)
+    - web service and LTI tokens: `external_tokens`, `registration_hubs`, `lti_access_tokens`,
+      `enrol_lti_lti2_share_key`
+    - LTI shared secrets: `lti_types_config`, `lti_tool_proxies`, `enrol_lti_lti2_consumer`
+    - per-plugin credentials: `repository_instance_config`, `portfolio_instance_config`,
+      `portfolio_mahara_queue`, `ai_providers` (Moodle 5.0+, API keys)
+    - keys and secrets: `user_private_key`, `tool_mfa` and `tool_mfa_secrets`,
+      `messageinbound_datakeys`
+    - mobile push tokens and device identifiers: `user_devices`
 - Sensitive column names MUST be denied wherever they appear (`denycolumns`: `password`, `secret`,
   `token`, `sesskey`, `salt`, `hash`, `privatekey` and similar).
 - Column denial MUST apply to the SQL source, not only the output name. `SELECT password AS pw`
@@ -81,6 +84,9 @@ in the AST defeats it.
 - The `denytables` and `denycolumns` settings are the source of truth at runtime. Only an admin
   can edit them.
 - If `denytables` has never been saved, the built-in baseline MUST apply.
+- `$CFG->report_sql_denytables` in `config.php` is an optional extra list that is added to the
+  `denytables` setting. It cannot be edited through the UI, so it is the place for tables that must
+  stay blocked whatever an admin does.
 - Adding to a denylist is cheap. Removing from one is a security decision and needs a reason.
 
 ### 5. Defence in depth, not a single check
@@ -117,11 +123,13 @@ in the AST defeats it.
 The default list is not exhaustive. When adding a plugin or upgrading Moodle, check for new tables
 or columns that hold secrets. Tables worth checking against the defaults include:
 
-- `enrol.password` (enrolment keys)
-- `registration_hubs`, `lti`, `lti_tool_proxies` and `enrol_lti_tools`
-- `badge_backpack`, `repository_instances` and `oauth2_server_client_secrets`
-- `rest_api_tokens`
-- `quiz.password`, `lesson.password` and `quizaccess_seb_quizsettings`
+- `repository_instances` (`username`) and `enrol_lti_tools` (`secret`)
+- `user_preferences` (generic name/value rows, e.g. `login_lockout_secret`)
+- `oauth2_server_client_secrets` and `rest_api_tokens`
+
+The default column denylist already covers `enrolmentkey`, `quitpassword`, `moderatorpass`,
+`viewerpass`, `guestpassword`, `consumerkey`, `consumersecret`, `resourcekey`, `servicesalt` and
+`pushid` on top of `password`, `secret` and `token`.
 
 Some of these are covered by the column denylist (`password`, `secret`, `token`). Column coverage is
 broad but name-based, so verify before assuming. Do not store a list of "secret tables" only in this

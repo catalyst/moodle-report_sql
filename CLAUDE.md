@@ -118,7 +118,7 @@ The edit form's **Audience** picker (`edit_query_form::add_audience_elements()`)
 
 **Static** (`classes/local/sql/validator.php`):
 - Strips comments and string literals before scanning so embedded `DROP` strings don't evade the denylist
-- Enforces SELECT/WITH-only; blocks multi-statement; blocks a table denylist (`config`, `sessions`, etc.)
+- Enforces SELECT/WITH-only; blocks multi-statement; blocks a table denylist (`config`, `sessions`, etc.) = the editable `denytables` setting (seeded from `DENY_TABLES`) ∪ the optional config.php-only `$CFG->report_sql_denytables`
 - `auto_brace()` wraps bare table names in `{}`—users don't need to type braces
 - Rejects unknown `%%…%%` tokens via `is_supported_token()`. Supported tokens (`%%WWWROOT%%`, `%%COURSEID%%`, `%%COURSECONTEXT%%`, `%%NOW%%`, `%%CONTEXT_*%%` level constants via `view::context_level_tokens()`, `%%TIMESTAMP(expr[, format])%%`, `%%EPOCH(datetime)%%`, `%%CASE(expr, mode)%%`, `%%GROUP_CONCAT([DISTINCT ]expr[, 'sep'])%%`, `%%VIEWER(expr)%%`, `%%TEACHES(expr)%%`, `%%PAGECOURSE(expr)%%`) are exempt because they are substituted later in `view::resolve_placeholders()`, not at validate time. The literal `%%USERID%%` (and `USER_ID`/`USERIDS` spellings) stays **rejected** with a bespoke message (`errplaceholderuserid`) steering authors to `%%VIEWER()%%` / the Per-user filter — a fixed shared view cannot carry a per-request user id.
 
