@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026121707] - 2026-12-22
+
+### Changed
+
+- Always show table names with their braces in the SQL editor, and remove the setting that hid them.
+
 ## [2026121706] - 2026-12-22
 
 ### Changed
