@@ -105,13 +105,7 @@ $mform = new edit_query_form(null, [
 
 // Consolidate form defaults into one object so AI generation can override querysql.
 $formdefaults = null;
-// Whether to show Moodle {table} braces in the editor. When off (default), braces are stripped for
-// display and auto_brace() re-adds them on save; when on, the stored braced SQL is shown as-is.
-$showbraces = (bool) get_config('report_sql', 'showbraces');
 if ($existing) {
-    if (!$showbraces) {
-        $existing->querysql = validator::strip_braces((string) $existing->querysql);
-    }
     // Expand the stored audience choice into the flat form fields.
     foreach (report_visibility::explode_audiencemeta($existing->audiencemeta ?? null) as $key => $value) {
         $existing->$key = $value;
@@ -168,9 +162,7 @@ if ($aisqlchatavailable && $aiaction === 'generate' && $aiquestion !== '') {
         $aihistory = array_slice($aihistory, -3);
         $aihistoryraw = json_encode($aihistory);
         $mergedata = $formdefaults ? (array) $formdefaults : [];
-        $mergedata['querysql'] = $showbraces
-            ? $airesult->sql
-            : validator::strip_braces($airesult->sql);
+        $mergedata['querysql'] = $airesult->sql;
         // Make up a name/description when none exist yet, so the generated query is immediately
         // saveable (name is a required field). A "fix this SQL error" prompt is meaningless as a
         // name, so in that case derive both from the meaning of the generated SQL instead.
@@ -192,14 +184,12 @@ if ($aisqlchatavailable && $aiaction === 'generate' && $aiquestion !== '') {
 }
 
 // Recall a past question's stored SQL from the history list into the editor.
-// The SQL is normalised to the current showbraces setting so it displays the
-// same way a freshly generated query would, whatever form it was stored in.
+// The SQL is normalised to {table} form so it displays the same way a freshly generated query
+// would, whatever form it was stored in.
 if ($aisqlchatavailable && $aiaction === 'loadsql' && $aicurrentsql !== '') {
     require_sesskey();
     $mergedata = $formdefaults ? (array) $formdefaults : [];
-    $mergedata['querysql'] = $showbraces
-        ? validator::auto_brace($aicurrentsql)
-        : validator::strip_braces($aicurrentsql);
+    $mergedata['querysql'] = validator::auto_brace($aicurrentsql);
     $formdefaults = (object) $mergedata;
     // Recalling a different past question starts a fresh thread — its SQL has no relation to
     // whatever conversation was in progress.
