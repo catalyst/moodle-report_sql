@@ -416,6 +416,8 @@ $string['settings:denycolumns'] = 'Sensitive column denylist';
 $string['settings:denycolumns_desc'] = 'Comma, space or new-line separated list of column names that will be stripped from any introspected SELECT result.';
 $string['settings:denytables'] = 'Table denylist';
 $string['settings:denytables_desc'] = 'Comma, space or new-line separated list of table names that may never be queried. Seeded with the plugin\'s built-in list of protected tables (config, sessions, tokens, password history, and similar). This list is fully editable — removing an entry allows that table to be queried, so edit with care.';
+$string['settings:denytablesconfig'] = 'Additional table denylist (config.php)';
+$string['settings:denytablesconfig_desc'] = 'These tables may never be queried, in addition to the list above. This list is not editable here. It is an advanced option for system administrators: force it in config.php with a comma, space or new-line separated list of tables, to block tables that no one can unblock from the web interface. For example: <pre>$CFG->forced_plugin_settings["report_sql"]["denytablesextra"] = "my_plugin_api_keys,other_plugin_secrets";</pre> Currently blocked:<br>{$a}';
 $string['settings:enumfilterthreshold'] = 'Dropdown filter threshold';
 $string['settings:enumfilterthreshold_desc'] = 'When a text column has this many distinct values or fewer (measured at publish time), its report filter is rendered as a dropdown of those values instead of a free-text box. Set to 0 to disable and keep all text columns as free-text filters.';
 $string['settings:enumrowceiling'] = 'Dropdown filter row ceiling';

@@ -281,6 +281,28 @@ final class sql_validator_test extends \advanced_testcase {
         validator::validate('SELECT id FROM {sessions}');
     }
 
+    public function test_config_php_denytables_add_to_setting(): void {
+        $this->resetAfterTest();
+        // Case-insensitive, comma or space separated; the setting's own entries still apply.
+        set_config('denytablesextra', 'Plugin_Secrets, other_secrets', 'report_sql');
+        $this->assertSame(['plugin_secrets', 'other_secrets'], validator::config_denytables());
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('errdeniedtable', 'report_sql', 'plugin_secrets'));
+        validator::validate('SELECT id FROM {plugin_secrets}');
+    }
+
+    public function test_config_php_denytables_still_apply_when_setting_cleared(): void {
+        $this->resetAfterTest();
+        // An admin emptying the UI list cannot unblock what config.php denies.
+        set_config('denytables', '', 'report_sql');
+        set_config('denytablesextra', 'config', 'report_sql');
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('errdeniedtable', 'report_sql', 'config'));
+        validator::validate('SELECT id FROM {config}');
+    }
+
     public function test_qualified_table_reference_is_rejected(): void {
         // A schema-qualified (dotted) table name is never braced by auto_brace() and so would
         // slip past the {tablename} DENY_TABLES scan, reaching the wider DB surface. Reject it.
