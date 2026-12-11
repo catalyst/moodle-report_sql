@@ -29,7 +29,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * Lets the admin choose whether the role also gets :approve and :viewall before creating it.
+ * Lets the admin choose whether the role also gets :viewall before creating it.
  */
 class createrole_form extends \moodleform {
     /**
@@ -45,17 +45,6 @@ class createrole_form extends \moodleform {
             get_string('createrole:author', 'report_sql'),
             get_string('createrole:author_desc', 'report_sql')
         );
-
-        $mform->addElement(
-            'advcheckbox',
-            'approve',
-            get_string('createrole:approve', 'report_sql'),
-            get_string('createrole:approve_desc', 'report_sql'),
-            null,
-            [0, 1]
-        );
-        $mform->setType('approve', PARAM_BOOL);
-        $mform->setDefault('approve', 1);
 
         $mform->addElement(
             'advcheckbox',

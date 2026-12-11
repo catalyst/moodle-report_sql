@@ -253,10 +253,12 @@ class queries extends system_report {
 
                 // Publish / Unpublish — a status-exclusive pair, rendered as one inline button so the
                 // primary next action (Publish a draft, Unpublish a published query) is never buried
-                // in the kebab. Both need the approve capability; admin-owned queries locked to admins.
+                // in the kebab. Both need the author capability; admin-owned queries locked to admins.
                 if (
                     (!is_siteadmin($row->ownerid) || is_siteadmin($USER))
-                    && has_capability('report/sql:approve', \context_system::instance())
+                    && has_capability('report/sql:author', \context_system::instance())
+                    && ((int) $row->ownerid === (int) $USER->id
+                        || has_capability('report/sql:viewall', \context_system::instance()))
                 ) {
                     if ($row->status === query::STATUS_DRAFT) {
                         $buttons .= html_writer::link(

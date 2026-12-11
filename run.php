@@ -42,15 +42,21 @@ $query   = query::get($id);
 $returnurl = new moodle_url('/report/sql/index.php');
 
 try {
+    if (
+        in_array($action, ['publish', 'unpublish'], true) &&
+        (int) $query->record()->ownerid !== (int) $USER->id
+    ) {
+        require_capability('report/sql:viewall', $context);
+    }
     switch ($action) {
         case 'publish':
-            require_capability('report/sql:approve', $context);
+            require_capability('report/sql:author', $context);
             $query->publish();
             // Link straight to the RB editor so the customise step isn't missed (see lib.php).
             $msg = report_sql_published_message(query::get($id)->reportid());
             break;
         case 'unpublish':
-            require_capability('report/sql:approve', $context);
+            require_capability('report/sql:author', $context);
             $query->unpublish();
             $msg = get_string('unpublish', 'report_sql');
             break;

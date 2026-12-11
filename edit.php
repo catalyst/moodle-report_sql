@@ -96,10 +96,8 @@ $PAGE->set_title($leaf);
 
 // The audience picker offers course-scoped options only when the query is bound to a course.
 $formcourseid = $existing ? (int) $existing->courseid : $courseid;
-$canpublish = has_capability('report/sql:approve', $context);
 $mform = new edit_query_form(null, [
     'courseid' => $formcourseid,
-    'canpublish' => $canpublish,
     'justpublished' => $justpublished,
 ]);
 
@@ -253,10 +251,9 @@ if ($mform->is_cancelled()) {
     }
     $newid = query::save($data);
 
-    // The "Save and publish" action is a one-click convenience for approvers. The capability is re-checked here
-    // (not just on the form button) so a forged submit can't publish. If publishing fails the query
+    // The "Save and publish" action is a one-click convenience. If publishing fails the query
     // is already saved as a draft, so report the failure but keep the saved state.
-    if ((!empty($data->saveandpublish) || !empty($data->saveandpublishedit)) && $canpublish) {
+    if (!empty($data->saveandpublish) || !empty($data->saveandpublishedit)) {
         try {
             query::get($newid)->publish();
         } catch (\moodle_exception $e) {

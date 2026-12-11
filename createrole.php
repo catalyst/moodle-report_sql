@@ -46,7 +46,6 @@ if ($mform->is_cancelled()) {
     redirect($indexurl);
 } else if ($data = $mform->get_data()) {
     $result = roles::create_report_author_role(
-        !empty($data->approve),
         !empty($data->viewall),
         !empty($data->aigenerate)
     );

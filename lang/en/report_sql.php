@@ -170,8 +170,6 @@ The course determines two things when the data source is published: the context 
 Change this to re-scope a query — for example an imported draft that was set site-wide because its original course did not exist on this site. You can only choose courses you are allowed to view reports in.';
 $string['createrole:aigenerate'] = 'Include "AI SQL generation"';
 $string['createrole:aigenerate_desc'] = 'Also grant local/sqlchat:use, so holders can use the AI question box to generate SQL. Only shown when the local_sqlchat plugin is installed. Leave unticked if authors should write SQL themselves.';
-$string['createrole:approve'] = 'Include "Approve and publish"';
-$string['createrole:approve_desc'] = 'Also grant report/sql:approve, so holders can publish and unpublish SQL data sources themselves. Leave unticked if a separate approver should publish their drafts.';
 $string['createrole:author'] = 'Author SQL data sources';
 $string['createrole:author_desc'] = 'Always included: report/sql:author lets holders write and save SQL data sources (the purpose of the role). Also always granted are moodle/reportbuilder:view, moodle/reportbuilder:viewall and moodle/reportbuilder:editall, so holders can open and edit any published report at /reportbuilder/view.php regardless of its audience or owner.';
 $string['createrole:create'] = 'Create role';
@@ -431,7 +429,6 @@ $string['settings:syntaxhighlight'] = 'SQL syntax highlight and autocomplete';
 $string['settings:syntaxhighlight_desc'] = 'Enable a CodeMirror 6 SQL editor on the query form. Suggests SQL keywords plus Moodle table and column names from the live database.';
 $string['settings:viewretaindays'] = 'View history retention (days)';
 $string['settings:viewretaindays_desc'] = 'How many days to keep the report-view audit history. Older rows are removed by a scheduled task. Set to 0 to keep the history forever.';
-$string['sql:approve'] = 'Approve and publish SQL data sources';
 $string['sql:author'] = 'Author SQL data sources';
 $string['sql:view'] = 'Run published SQL data sources';
 $string['sql:viewall'] = 'View all SQL data sources regardless of audience';
