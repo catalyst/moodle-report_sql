@@ -291,7 +291,8 @@ Two layers, both rooted in `classes/local/sql/`.
 - Strips comments and string literals *before* scanning, so an embedded `'DROP …'` string can't
   evade the denylist.
 - Enforces `SELECT`/`WITH`-only; blocks multi-statement; blocks a table denylist (`config`,
-  `sessions`, etc.).
+  `sessions`, etc.): the editable `denytables` setting plus the optional config.php-only
+  `$CFG->report_sql_denytables` list.
 - `auto_brace()` wraps bare table names in `{}` so authors don't have to type Moodle braces.
 - Rejects unknown `%%…%%` tokens via `is_supported_token()`. Supported tokens are exempt because
   they are substituted later, not at validate time.
