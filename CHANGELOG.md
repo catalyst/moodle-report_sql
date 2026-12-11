@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026121708] - 2026-12-22
+
+### Added
+
+- Let people download a report's results through web services and file links, in any enabled download format.
+
 ## [2026121707] - 2026-12-22
 
 ### Changed
