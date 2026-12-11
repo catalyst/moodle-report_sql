@@ -82,7 +82,15 @@ function report_sql_description_editor_options(): array {
 function report_sql_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []): bool {
     global $DB;
 
-    if ($context->contextlevel != CONTEXT_SYSTEM || $filearea !== 'description') {
+    if ($context->contextlevel != CONTEXT_SYSTEM) {
+        return false;
+    }
+
+    if ($filearea === 'download') {
+        return report_sql_serve_download($args);
+    }
+
+    if ($filearea !== 'description') {
         return false;
     }
 
@@ -111,6 +119,71 @@ function report_sql_pluginfile($course, $cm, $context, $filearea, $args, $forced
 
     send_stored_file($file, null, 0, $forcedownload, $options);
     return true;
+}
+
+/**
+ * Stream a published query's rows in the requested dataformat.
+ *
+ * Served at `/pluginfile.php/<systemcontextid>/report_sql/download/<queryid>?dataformat=csv` and,
+ * for web service clients, `/webservice/pluginfile.php/...?token=<token>&dataformat=csv` (the
+ * external service needs "Can download files" enabled). Access is the same gate as the report
+ * itself — core Report Builder context + audience via {@see query::current_user_can_view_report()}
+ * — with rows scoped to the requesting user (per-user / teacher-course filters). Honours the
+ * query's "Show download button" setting like the chart CSV export.
+ *
+ * @param array $args First element is the query id.
+ * @return bool False to fall through to a 404; otherwise sends the file and exits.
+ */
+function report_sql_serve_download(array $args): bool {
+    global $DB;
+
+    require_login();
+    report_sql_require_enabled();
+
+    $id = (int) array_shift($args);
+    $dataformat = required_param('dataformat', PARAM_PLUGIN);
+
+    if (!$DB->record_exists(\report_sql\local\query::TABLE, ['id' => $id])) {
+        return false;
+    }
+    $query = \report_sql\local\query::get($id);
+
+    // Same denial for "unpublished" and "not allowed" so draft queries are not discoverable.
+    if (!$query->current_user_can_view_report()) {
+        throw new \moodle_exception('nopermissions', 'error', '', get_string('download'));
+    }
+    if (!$query->download_visible()) {
+        throw new \moodle_exception('downloaddisabled', 'report_sql');
+    }
+
+    $formats = core_plugin_manager::instance()->get_enabled_plugins('dataformat');
+    if (!isset($formats[$dataformat])) {
+        throw new \moodle_exception('errdataformat', 'report_sql', '', $dataformat);
+    }
+
+    [$columns, $rows] = $query->export_data();
+    $filename = clean_filename($query->name());
+    // Neutralise spreadsheet formula injection, as the chart CSV export does.
+    $spreadsheet = in_array($dataformat, ['csv', 'excel', 'ods'], true);
+
+    \core\dataformat::download_data(
+        $filename,
+        $dataformat,
+        $columns,
+        new ArrayIterator($rows),
+        static function (array $row, bool $supportshtml) use ($spreadsheet): array {
+            return array_map(static function ($cell) use ($spreadsheet, $supportshtml) {
+                if ($supportshtml) {
+                    return s((string) $cell);
+                }
+                if ($spreadsheet && preg_match('/^[=+\-@\t\r]/', (string) $cell)) {
+                    return "'" . $cell;
+                }
+                return $cell;
+            }, $row);
+        }
+    );
+    die;
 }
 
 /**

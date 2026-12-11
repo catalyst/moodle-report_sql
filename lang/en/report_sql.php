@@ -529,6 +529,7 @@ $string['download_visible'] = 'Show download button';
 $string['download_visible_help'] = 'When unchecked, the download button is not shown on the published report and chart.';
 $string['import_note_nodownload'] = 'Configurable Reports had no export formats enabled, so the download button is hidden on this query. Tick "Show download button" to show it.';
 $string['downloaddisabled'] = 'Downloads are disabled for this report.';
+$string['errdataformat'] = 'The download format "{$a}" is not available.';
 $string['visible'] = 'Visible';
 $string['visible_help'] = 'Controls whether this published SQL data source appears in the listing page. When unchecked, users with the view capability cannot see it. The underlying database view and report still exist — administrators and authors with the viewall capability can still see it.
 

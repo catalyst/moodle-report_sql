@@ -445,6 +445,65 @@ class query {
     }
 
     /**
+     * URL that downloads this query's rows in a dataformat via the plugin file API. Swap
+     * `/pluginfile.php` for `/webservice/pluginfile.php` and add a `token` param to use it from a
+     * web service client.
+     *
+     * @param string $dataformat Dataformat plugin name, e.g. csv, excel, json.
+     * @return \moodle_url
+     */
+    public function download_url(string $dataformat = 'csv'): \moodle_url {
+        $url = \moodle_url::make_pluginfile_url(
+            \context_system::instance()->id,
+            'report_sql',
+            'download',
+            $this->id(),
+            '/',
+            ''
+        );
+        $url->param('dataformat', $dataformat);
+        return $url;
+    }
+
+    /**
+     * The column headings and display-ready rows to export for the current viewer.
+     *
+     * Rows are scoped exactly like the report ({@see fetch_rows_for_viewer()}) and returned as plain
+     * lists in heading order. Timestamp and %%CASE%% columns get the same display formatting as the
+     * report table; everything else is the raw value.
+     *
+     * @return array{0:string[],1:array<int,array<int,mixed>>} [$columns, $rows].
+     */
+    public function export_data(): array {
+        $filter = $this->build_viewer_filter();
+        if ($filter === null) {
+            return [[], []];
+        }
+        $columns = array_keys($filter[3]);
+
+        $formatters = [];
+        foreach ($columns as $i => $col) {
+            $dateformat = $this->column_dateformat((string) $col);
+            $textcase   = $this->column_textcase((string) $col);
+            if ($dateformat !== null) {
+                $formatters[$i] = static fn($v) => $v === null || $v === '' ? '' : userdate((int) $v, $dateformat, 99, false);
+            } else if ($textcase !== '') {
+                $formatters[$i] = static fn($v) => chart_presenter::format_textcase((string) $v, $textcase);
+            }
+        }
+
+        $rows = [];
+        foreach ($this->fetch_rows_for_viewer() as $row) {
+            $row = array_values($row);
+            foreach ($formatters as $i => $format) {
+                $row[$i] = $format($row[$i] ?? null);
+            }
+            $rows[] = $row;
+        }
+        return [array_map('strval', $columns), $rows];
+    }
+
+    /**
      * Build the viewer-scoped WHERE clause shared by {@see fetch_rows_for_viewer()} and
      * {@see count_rows_for_viewer()}. Applies the per-user (useridcolumn), teacher-course
      * (coursecolumn) and page-course (pagecoursecolumn) filters. A filter naming a missing column
