@@ -92,7 +92,10 @@ final class download_test extends \advanced_testcase {
         $user = $this->getDataGenerator()->create_user(['username' => 'dltest', 'timecreated' => 1700000000]);
         $query = $this->published();
 
-        [$columns, $rows] = $query->export_data();
+        [$columns, $stream] = $query->export_data();
+        // A lazy stream, not a materialised array.
+        $this->assertInstanceOf(\Generator::class, $stream);
+        $rows = iterator_to_array($stream, false);
         $this->assertSame(['uid', 'uname', 'created'], $columns);
         $this->assertCount(1, $rows);
         $this->assertEquals($user->id, $rows[0][0]);

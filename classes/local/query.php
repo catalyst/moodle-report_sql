@@ -391,30 +391,54 @@ class query {
      * @return array<int, array<string, mixed>> Result rows as associative arrays.
      */
     public function fetch_rows_for_viewer(int $rowlimit = 0, int $pagecourseid = 0): array {
+        $opened = $this->open_viewer_recordset($rowlimit, $pagecourseid);
+        if ($opened === null) {
+            return [];
+        }
+        $rows = [];
+        try {
+            foreach ($opened[0] as $row) {
+                $rows[] = (array) $row;
+            }
+        } catch (\dml_exception $e) {
+            debugging($e->getMessage(), DEBUG_DEVELOPER);
+            throw new \moodle_exception('errchartdata', 'report_sql');
+        } finally {
+            $opened[0]->close();
+        }
+        return $rows;
+    }
+
+    /**
+     * Open an unbuffered recordset over the viewer-scoped rows, with the same filtering and column
+     * selection as {@see fetch_rows_for_viewer()}. The caller must close it. The query runs here, not
+     * on first iteration, so a DB error surfaces before a caller starts sending output.
+     *
+     * @param int $rowlimit Maximum rows to return; 0 means no limit.
+     * @param int $pagecourseid Course id of the page hosting the block; 0 disables the page-course filter.
+     * @return array{0:\moodle_recordset,1:array<string,mixed>}|null [$recordset, $visiblemeta], or null
+     *         when the query is unpublished / has no columns.
+     */
+    private function open_viewer_recordset(int $rowlimit = 0, int $pagecourseid = 0): ?array {
         global $DB;
 
         $filter = $this->build_viewer_filter($pagecourseid);
         if ($filter === null) {
-            return [];
+            return null;
         }
         [$viewname, $select, $params, $visiblemeta] = $filter;
 
         $fields = implode(', ', array_keys($visiblemeta));
         $limit  = $rowlimit > 0 ? min(5000, $rowlimit) : 0;
 
-        $rows = [];
         try {
             $rs = $DB->get_recordset_select($viewname, $select, $params, '', $fields, 0, $limit);
-            foreach ($rs as $row) {
-                $rows[] = (array) $row;
-            }
-            $rs->close();
         } catch (\dml_exception $e) {
             // Never surface raw DB errors to ordinary viewers (they can leak SQL/table names).
             debugging($e->getMessage(), DEBUG_DEVELOPER);
             throw new \moodle_exception('errchartdata', 'report_sql');
         }
-        return $rows;
+        return [$rs, $visiblemeta];
     }
 
     /**
@@ -466,20 +490,23 @@ class query {
     }
 
     /**
-     * The column headings and display-ready rows to export for the current viewer.
+     * The column headings and a lazy stream of display-ready rows to export for the current viewer.
      *
-     * Rows are scoped exactly like the report ({@see fetch_rows_for_viewer()}) and returned as plain
-     * lists in heading order. Timestamp and %%CASE%% columns get the same display formatting as the
-     * report table; everything else is the raw value.
+     * Rows come from an unbuffered recordset scoped exactly like the report (same filters as
+     * {@see fetch_rows_for_viewer()}, no row limit) and are formatted one at a time as the iterable is
+     * consumed, so a large export never holds more than a row in PHP memory. Rows are plain lists in
+     * heading order; timestamp and %%CASE%% columns get the same display formatting as the report
+     * table, everything else is the raw value. The recordset closes when iteration ends.
      *
-     * @return array{0:string[],1:array<int,array<int,mixed>>} [$columns, $rows].
+     * @return array{0:string[],1:iterable<int,array<int,mixed>>} [$columns, $rows].
      */
     public function export_data(): array {
-        $filter = $this->build_viewer_filter();
-        if ($filter === null) {
+        $opened = $this->open_viewer_recordset();
+        if ($opened === null) {
             return [[], []];
         }
-        $columns = array_keys($filter[3]);
+        [$rs, $visiblemeta] = $opened;
+        $columns = array_keys($visiblemeta);
 
         $formatters = [];
         foreach ($columns as $i => $col) {
@@ -492,15 +519,20 @@ class query {
             }
         }
 
-        $rows = [];
-        foreach ($this->fetch_rows_for_viewer() as $row) {
-            $row = array_values($row);
-            foreach ($formatters as $i => $format) {
-                $row[$i] = $format($row[$i] ?? null);
+        $stream = static function () use ($rs, $formatters): \Generator {
+            try {
+                foreach ($rs as $row) {
+                    $row = array_values((array) $row);
+                    foreach ($formatters as $i => $format) {
+                        $row[$i] = $format($row[$i] ?? null);
+                    }
+                    yield $row;
+                }
+            } finally {
+                $rs->close();
             }
-            $rows[] = $row;
-        }
-        return [array_map('strval', $columns), $rows];
+        };
+        return [array_map('strval', $columns), $stream()];
     }
 
     /**

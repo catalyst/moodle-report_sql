@@ -170,7 +170,7 @@ function report_sql_serve_download(array $args): bool {
         $filename,
         $dataformat,
         $columns,
-        new ArrayIterator($rows),
+        $rows,
         static function (array $row, bool $supportshtml) use ($spreadsheet): array {
             return array_map(static function ($cell) use ($spreadsheet, $supportshtml) {
                 if ($supportshtml) {
