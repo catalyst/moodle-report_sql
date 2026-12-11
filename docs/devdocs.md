@@ -293,7 +293,7 @@ Two layers, both rooted in `classes/local/sql/`.
 - Enforces `SELECT`/`WITH`-only; blocks multi-statement; blocks a table denylist (`config`,
   `sessions`, etc.): the editable `denytables` setting plus the optional config.php-only
   `denytablesextra` plugin config (forced in config.php).
-- `auto_brace()` wraps bare table names in `{}` so authors don't have to type Moodle braces.
+- `auto_brace()` normalises every saved query to `{table}` form: bare and `mdl_`-prefixed (or real-DB-prefixed) table names are converted, so the stored SQL always carries braces and the editor always displays them.
 - Rejects unknown `%%…%%` tokens via `is_supported_token()`. Supported tokens are exempt because
   they are substituted later, not at validate time.
 

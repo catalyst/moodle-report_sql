@@ -66,6 +66,14 @@ trait import_helper {
         }
         $sql = $converted;
 
+        // Configurable Reports and Ad-hoc DB queries write tables as prefix_<name>; the generic
+        // prefix here is mdl_, which the validator then braces. String literals are left alone.
+        $sql = preg_replace_callback(
+            "/('(?:[^']|'')*')|\\bprefix_(?=[a-z0-9_])/i",
+            static fn(array $m): string => ($m[1] ?? '') !== '' ? $m[1] : 'mdl_',
+            $sql
+        ) ?? $sql;
+
         // 2. Source-specific placeholder tokens (supplied by the concrete importer).
         $tokenresult = static::rewrite_tokens($sql, $notes);
         if ($tokenresult['fatal'] !== null) {

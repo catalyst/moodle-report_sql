@@ -105,8 +105,7 @@ final class sql_validator_test extends \advanced_testcase {
     }
 
     public function test_auto_brace_is_idempotent(): void {
-        // Safety net for the "Show table braces in editor" setting: when braced SQL is shown in the
-        // editor and re-saved, auto_brace() must not double-brace already-braced tables.
+        // The editor always shows braced SQL, so re-saving must not double-brace already-braced tables.
         $once = validator::auto_brace('SELECT id FROM user JOIN course ON course.id = user.id');
         $this->assertSame($once, validator::auto_brace($once));
         $this->assertStringNotContainsString('{{', $once);
@@ -114,10 +113,16 @@ final class sql_validator_test extends \advanced_testcase {
         $this->assertStringContainsString('{course}', $once);
     }
 
-    public function test_strip_braces_round_trips_with_auto_brace(): void {
-        // Displaying braced SQL brace-free and re-bracing on save must return the original braced form.
-        $braced = 'SELECT id FROM {user} u JOIN {course} c ON c.id = u.id';
-        $this->assertSame($braced, validator::auto_brace(validator::strip_braces($braced)));
+    public function test_prefixed_tables_are_saved_with_braces(): void {
+        global $CFG;
+        // Imported SQL may use the real DB prefix (or the generic mdl_) — both save as {table}.
+        $sql = "SELECT u.id FROM {$CFG->prefix}user u JOIN mdl_course c ON c.id = u.id "
+            . "WHERE {$CFG->prefix}user.deleted = 0 AND u.username = '{$CFG->prefix}user'";
+        $this->assertSame(
+            "SELECT u.id FROM {user} u JOIN {course} c ON c.id = u.id WHERE {user}.deleted = 0 "
+                . "AND u.username = '{$CFG->prefix}user'",
+            validator::validate($sql)
+        );
     }
 
     public function test_string_literal_does_not_evade_keyword_scan(): void {
