@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace report_sql;
 
 use report_sql\local\query;
+use report_sql\local\sql\view;
 
 /**
  * Regression net for the query lifecycle (save / publish / unpublish / duplicate / delete /
@@ -301,23 +302,7 @@ final class query_test extends \advanced_testcase {
         $this->assertNull(query::from_report_id(-5));
     }
 
-    public function test_unpublish_reverts_to_draft_and_clears_artefacts(): void {
-        global $DB;
-        $this->resetAfterTest();
-        $this->setAdminUser();
-
-        $id = query::save($this->formdata());
-        query::get($id)->publish();
-        query::get($id)->unpublish();
-
-        $record = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
-        $this->assertSame(query::STATUS_DRAFT, $record->status);
-        $this->assertNull($record->viewname);
-        $this->assertNull($record->reportid);
-        $this->assertNull($record->columnsmeta);
-    }
-
-    public function test_sql_edit_while_published_demotes_to_draft(): void {
+    public function test_unpublish_reverts_to_draft_and_keeps_report(): void {
         global $DB;
         $this->resetAfterTest();
         $this->setAdminUser();
@@ -325,16 +310,191 @@ final class query_test extends \advanced_testcase {
         $id = query::save($this->formdata());
         query::get($id)->publish();
         $reportid = (int) query::get($id)->reportid();
-
-        // Changing the SQL on a published query tears down view + report and returns to draft.
-        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, username FROM {user}']));
+        query::get($id)->unpublish();
 
         $record = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
         $this->assertSame(query::STATUS_DRAFT, $record->status);
         $this->assertNull($record->viewname);
-        $this->assertNull($record->reportid);
-        // The bound report config key is cleaned up by tear_down().
-        $this->assertFalse(get_config('report_sql', 'queryid_for_report_' . $reportid));
+        $this->assertNull($record->columnsmeta);
+        // The report and its binding survive, so its id (used by bookmarks and embeds) does not change.
+        $this->assertEquals($reportid, $record->reportid);
+        $this->assertEquals($id, get_config('report_sql', 'queryid_for_report_' . $reportid));
+        $this->assertNotNull(\core_reportbuilder\local\models\report::get_record(['id' => $reportid]));
+    }
+
+    public function test_publish_after_unpublish_reuses_report_id(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $id = query::save($this->formdata());
+        query::get($id)->publish();
+        $reportid = (int) query::get($id)->reportid();
+        query::get($id)->unpublish();
+        query::get($id)->publish();
+
+        $this->assertEquals($reportid, (int) query::get($id)->reportid());
+        $this->assertEquals([$reportid], query::bound_report_ids($id));
+    }
+
+    public function test_sql_edit_replacing_all_columns_refills_report(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $id = query::save($this->formdata(['querysql' => 'SELECT id, username FROM {user}']));
+        query::get($id)->publish();
+        $reportid = (int) query::get($id)->reportid();
+
+        // Every old column disappears; the report must still end up with the new columns. A new request
+        // starts with an empty Report Builder instance cache, so simulate that.
+        \core_reportbuilder\manager::reset_caches();
+        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id AS newid, email AS newemail FROM {user}']));
+
+        $identifiers = array_map(
+            fn($column) => $column->get('uniqueidentifier'),
+            \core_reportbuilder\local\models\column::get_records(['reportid' => $reportid])
+        );
+        $this->assertContains('adhoc:newid', $identifiers);
+        $this->assertNotContains('adhoc:username', $identifiers);
+    }
+
+    public function test_author_sql_edit_while_published_moves_to_draft_keeping_report(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        // An author who can't approve owns the query, then an approver publishes it.
+        $author = $this->author_without_approve();
+        $this->setUser($author);
+        $id = query::save($this->formdata(['name' => 'Author owned']));
+
+        $this->setAdminUser();
+        query::get($id)->publish();
+        $reportid = (int) query::get($id)->reportid();
+
+        $this->setUser($author);
+        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, firstname FROM {user}']));
+
+        $record = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
+        $this->assertSame(query::STATUS_DRAFT, $record->status);
+        $this->assertSame('SELECT id, firstname FROM {user}', $record->querysql);
+        $this->assertNull($record->viewname);
+        $this->assertEquals($reportid, $record->reportid);
+        $this->assertEquals($id, get_config('report_sql', 'queryid_for_report_' . $reportid));
+    }
+
+    /**
+     * An author who can save queries but cannot approve (publish) them.
+     *
+     * @return \stdClass
+     */
+    private function author_without_approve(): \stdClass {
+        $gen  = $this->getDataGenerator();
+        $user = $gen->create_user();
+        $syscontext = \context_system::instance();
+        $roleid = $gen->create_role();
+        assign_capability('report/sql:author', CAP_ALLOW, $roleid, $syscontext->id, true);
+        role_assign($roleid, $user->id, $syscontext->id);
+        accesslib_clear_all_caches_for_unit_testing();
+        return $user;
+    }
+
+    public function test_sql_edit_while_published_keeps_report(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $id = query::save($this->formdata(['querysql' => 'SELECT id, username FROM {user}']));
+        query::get($id)->publish();
+        $reportid = (int) query::get($id)->reportid();
+
+        $columns = \core_reportbuilder\local\models\column::get_records(['reportid' => $reportid]);
+        $this->assertNotEmpty($columns);
+
+        // Changing the SQL on a published query rebuilds the view but keeps the same report.
+        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, firstname FROM {user}']));
+
+        $record = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
+        $this->assertSame(query::STATUS_PUBLISHED, $record->status);
+        $this->assertNotNull($record->viewname);
+        $this->assertEquals($reportid, $record->reportid);
+        $this->assertEquals($id, get_config('report_sql', 'queryid_for_report_' . $reportid));
+        $this->assertEqualsCanonicalizing(['id', 'firstname'], array_keys(query::get($id)->columns_meta()));
+
+        // The column that disappeared is removed from the report, the others are kept.
+        $identifiers = array_map(
+            fn($column) => $column->get('uniqueidentifier'),
+            \core_reportbuilder\local\models\column::get_records(['reportid' => $reportid])
+        );
+        $this->assertContains('adhoc:id', $identifiers);
+        $this->assertNotContains('adhoc:username', $identifiers);
+    }
+
+    public function test_sql_edit_while_published_with_invalid_sql_keeps_old_sql(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $id = query::save($this->formdata());
+        query::get($id)->publish();
+
+        try {
+            query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, nosuchcolumn FROM {user}']));
+            $this->fail('Expected exception');
+        } catch (\Throwable $e) {
+            $record = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
+            $this->assertSame('SELECT id FROM {user}', $record->querysql);
+            $this->assertSame(query::STATUS_PUBLISHED, $record->status);
+        }
+    }
+
+    public function test_sql_edit_while_published_failing_publish_restores_old_view(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $id = query::save($this->formdata(['querysql' => 'SELECT id, username FROM {user}']));
+        query::get($id)->publish();
+        $before = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
+
+        // The view builds, but publishing fails on the unaliased column, after the view was replaced.
+        try {
+            query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, firstname || lastname FROM {user}']));
+            $this->fail('Expected exception');
+        } catch (\moodle_exception $e) {
+            $after = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
+            $this->assertSame($before->querysql, $after->querysql);
+            $this->assertSame($before->columnsmeta, $after->columnsmeta);
+            $this->assertSame(query::STATUS_PUBLISHED, $after->status);
+            $this->assertEqualsCanonicalizing(
+                ['id', 'username'],
+                array_keys(view::columns($after->viewname))
+            );
+        }
+    }
+
+    public function test_sql_edit_while_published_keeps_per_user_filter_column(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $id = query::save($this->formdata(['querysql' => 'SELECT id, username FROM {user}']));
+        query::get($id)->publish();
+        $DB->set_field(query::TABLE, 'useridcolumn', 'id', ['id' => $id]);
+
+        // Kept when the column survives the SQL change, so the report is never exposed unfiltered.
+        query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT id, firstname FROM {user}']));
+        $this->assertSame('id', $DB->get_field(query::TABLE, 'useridcolumn', ['id' => $id]));
+
+        // Removing it is refused and the previous SQL stays live.
+        try {
+            query::save($this->formdata(['id' => $id, 'querysql' => 'SELECT username FROM {user}']));
+            $this->fail('Expected exception');
+        } catch (\moodle_exception $e) {
+            $record = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
+            $this->assertSame('errscopecolumnremoved', $e->errorcode);
+            $this->assertSame('SELECT id, firstname FROM {user}', $record->querysql);
+            $this->assertSame('id', $record->useridcolumn);
+            $this->assertEqualsCanonicalizing(['id', 'firstname'], array_keys(view::columns($record->viewname)));
+        }
     }
 
     public function test_duplicate_creates_draft_copy(): void {

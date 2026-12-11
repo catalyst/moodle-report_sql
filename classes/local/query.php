@@ -686,24 +686,41 @@ class query {
                     ''
                 );
             }
-            // SQL change while published: drop view + report so they get rebuilt on next publish.
-            // A transaction here would be illusory — tear_down() issues DROP VIEW via
-            // change_database_structure(), and DDL implicitly commits on MySQL. So demote the
-            // record to draft *first*, then tear down: if the teardown fails partway, the record
-            // already reads draft rather than claiming published over a destroyed view/report.
+            // SQL change while published. An approver rebuilds the view in place and keeps the report (and its id,
+            // audiences, filters and blocks), so existing links and embeds keep working. Columns that no longer
+            // exist are removed from the report by publish(). Anyone else can't republish: the query goes back to
+            // draft, keeping its report id, until an approver publishes it again.
             if ($existing->status === self::STATUS_PUBLISHED && $existing->querysql !== $sql) {
-                $record->status        = self::STATUS_DRAFT;
-                $record->viewname      = null;
-                $record->reportid      = null;
-                $record->chartreportid = null;
-                $record->columnsmeta   = null;
-                // Old column names no longer apply once the view is rebuilt.
-                $record->useridcolumn = null;
-                $record->coursecolumn = null;
-                $record->pagecoursecolumn = null;
                 $DB->update_record(self::TABLE, $record);
                 self::save_description_files((int) $record->id, $descdraftid, $desctext, $descformat);
-                self::tear_down((int) $existing->id, $existing);
+                $query = self::get((int) $record->id);
+                if (!has_capability('report/sql:approve', \context_system::instance())) {
+                    $query->unpublish();
+                    \report_sql\event\query_updated::create_and_trigger($record->id, $record->name);
+                    return $record->id;
+                }
+                try {
+                    $query->republish();
+                } catch (\Throwable $e) {
+                    // The new SQL can't be published, so restore the old SQL, metadata and view. The new view
+                    // may already exist, and some databases can't replace a view with different columns.
+                    $DB->update_record(self::TABLE, (object) [
+                        'id' => $existing->id,
+                        'querysql' => $existing->querysql,
+                        'viewname' => $existing->viewname,
+                        'columnsmeta' => $existing->columnsmeta,
+                        'useridcolumn' => $existing->useridcolumn,
+                        'coursecolumn' => $existing->coursecolumn,
+                        'pagecoursecolumn' => $existing->pagecoursecolumn,
+                    ]);
+                    try {
+                        view::drop((int) $existing->id);
+                        view::create_or_replace((int) $existing->id, $existing->querysql, (int) $existing->courseid);
+                    } catch (\moodle_exception $restore) {
+                        debugging('report_sql: failed to restore view: ' . $restore->getMessage());
+                    }
+                    throw $e;
+                }
                 \report_sql\event\query_updated::create_and_trigger($record->id, $record->name);
                 return $record->id;
             }
@@ -799,6 +816,17 @@ class query {
 
         $this->require_can_modify();
 
+        // Columns the previous publish exposed, so the bound reports can drop the ones that disappear.
+        $oldcolumns   = array_keys($this->columns_meta());
+        $scopecolumns = array_filter([
+            $this->record->useridcolumn,
+            $this->record->coursecolumn,
+            $this->record->pagecoursecolumn,
+        ]);
+        $hadreport = !empty($this->record->reportid);
+
+        // PostgreSQL can't rename or remove columns of an existing view with CREATE OR REPLACE.
+        view::drop($this->id());
         $viewname = view::create_or_replace($this->id(), $this->sql(), $this->courseid());
         $columns  = view::columns($viewname);
 
@@ -807,6 +835,15 @@ class query {
         if (($badcol = view::first_unaliased_column($columns)) !== null) {
             $errkey = preg_match('/\s/', $badcol) ? 'erraliasspaces' : 'errcolumnnoalias';
             throw new \moodle_exception($errkey, 'report_sql', '', $badcol);
+        }
+
+        // The per-viewer filter columns limit which rows each viewer sees, so the report must never go live
+        // without them. Throwing before any write lets save() roll back to the previous SQL.
+        $newcolumnnames = array_keys($columns);
+        foreach ($scopecolumns as $scopecolumn) {
+            if (!in_array($scopecolumn, $newcolumnnames, true)) {
+                throw new \moodle_exception('errscopecolumnremoved', 'report_sql', '', $scopecolumn);
+            }
         }
 
         $meta = self::build_columnsmeta($columns, $this->sql(), $viewname);
@@ -857,7 +894,18 @@ class query {
         }
         $DB->update_record(self::TABLE, $update);
 
+        // A rebuilt view can drop columns the bound reports still use; remove those so the reports stay valid.
+        if ($hadreport) {
+            $removed = array_diff($oldcolumns, $newcolumnnames);
+            foreach ($removed as $column) {
+                foreach (self::bound_report_ids($this->id()) as $boundreportid) {
+                    self::purge_report_column($boundreportid, $column);
+                }
+            }
+        }
+
         // Hydrate default columns / filters / conditions now that the datasource can resolve them.
+        // This also refills a report whose columns were all removed by the rebuild.
         $reportpersistent = report_model::get_record(['id' => $reportid], MUST_EXIST);
         $datasourceclass = \report_sql\reportbuilder\source\adhoc_query::class;
         /** @var \core_reportbuilder\datasource $datasource */
@@ -887,18 +935,33 @@ class query {
     }
 
     /**
-     * Drop view + RB report, set status to draft.
+     * Rebuild the view of a published query after its SQL changed, keeping every bound report.
+     *
+     * Rebuilding is done by publish(), which removes report columns that no longer exist.
+     */
+    private function republish(): void {
+        $this->publish();
+    }
+
+    /**
+     * Drop the view and set status to draft. The bound Report Builder reports are kept, so their ids (and any
+     * embeds or bookmarks using them) survive a later publish. Their audiences are removed so nobody can read a
+     * draft's report while its view is gone.
      */
     public function unpublish(): void {
         global $DB;
 
         $this->require_can_modify();
-        self::tear_down($this->id(), $this->record);
+        view::drop($this->id());
+        foreach (self::bound_report_ids($this->id()) as $rid) {
+            foreach (\core_reportbuilder\local\models\audience::get_records(['reportid' => $rid]) as $audience) {
+                $audience->delete();
+            }
+        }
         $DB->update_record(self::TABLE, (object) [
             'id'           => $this->id(),
             'status'       => self::STATUS_DRAFT,
             'viewname'     => null,
-            'reportid'     => null,
             'columnsmeta'  => null,
             'timemodified' => time(),
         ]);

@@ -101,6 +101,9 @@ $mform = new edit_query_form(null, [
     'courseid' => $formcourseid,
     'canpublish' => $canpublish,
     'justpublished' => $justpublished,
+    'warningkey' => $canpublish ? null : (
+        $existing && $existing->status === query::STATUS_PUBLISHED ? 'republishwarning' : null
+    ),
 ]);
 
 // Consolidate form defaults into one object so AI generation can override querysql.
@@ -251,7 +254,19 @@ if ($mform->is_cancelled()) {
             throw new required_capability_exception($coursecontext, 'report/sql:view', 'nopermissions', '');
         }
     }
+    $waspublished = $existing && $existing->status === query::STATUS_PUBLISHED;
     $newid = query::save($data);
+
+    // A published query whose SQL an author changed goes back to draft (see query::save()). Say so, because the
+    // report is hidden until an approver publishes it again.
+    if ($waspublished && query::get($newid)->status() !== query::STATUS_PUBLISHED) {
+        redirect(
+            $returnurl,
+            get_string('savedsqldemoted', 'report_sql'),
+            null,
+            \core\output\notification::NOTIFY_WARNING
+        );
+    }
 
     // The "Save and publish" action is a one-click convenience for approvers. The capability is re-checked here
     // (not just on the form button) so a forged submit can't publish. If publishing fails the query

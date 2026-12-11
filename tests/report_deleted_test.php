@@ -175,8 +175,8 @@ final class report_deleted_test extends \advanced_testcase {
     }
 
     /**
-     * The plugin's own unpublish still tears down cleanly — the re-entrancy guard stops the
-     * report_deleted observer from interfering with a deletion we initiate ourselves.
+     * The plugin's own unpublish keeps the Report Builder report and its id, so bookmarks and
+     * embeds still work after a republish. The report_deleted observer must not act on it.
      */
     public function test_plugin_unpublish_not_disturbed_by_observer(): void {
         global $DB;
@@ -191,8 +191,8 @@ final class report_deleted_test extends \advanced_testcase {
 
         $record = $DB->get_record(query::TABLE, ['id' => $id], '*', MUST_EXIST);
         $this->assertSame(query::STATUS_DRAFT, $record->status);
-        $this->assertNull($record->reportid);
-        $this->assertFalse($DB->record_exists('reportbuilder_report', ['id' => $reportid]));
-        $this->assertEmpty(get_config('report_sql', 'queryid_for_report_' . $reportid));
+        $this->assertEquals($reportid, (int) $record->reportid);
+        $this->assertTrue($DB->record_exists('reportbuilder_report', ['id' => $reportid]));
+        $this->assertSame((string) $id, get_config('report_sql', 'queryid_for_report_' . $reportid));
     }
 }

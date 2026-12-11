@@ -507,5 +507,15 @@ class edit_query_form extends moodleform {
         $buttonarray[] = $mform->createElement('cancel');
         $mform->addGroup($buttonarray, 'buttonar', '', [' '], false);
         $mform->closeHeaderBefore('buttonar');
+
+        // Non-approvers get a confirmation modal on Save, explaining what saving will do.
+        if (!empty($this->_customdata['warningkey'])) {
+            global $PAGE;
+            $PAGE->requires->js_call_amd('report_sql/save_confirm', 'init', [
+                'id_submitbutton',
+                get_string('confirm'),
+                \html_writer::div(get_string($this->_customdata['warningkey'], 'report_sql')),
+            ]);
+        }
     }
 }
