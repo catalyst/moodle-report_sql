@@ -28,6 +28,7 @@ Everything starts from the **Saved SQL data sources** list (*Site admin → Repo
 12. [Dropdown filters](#dropdown-filters)
 13. [Charts](#charts)
 14. [Emailing reports on a schedule](#emailing-reports-on-a-schedule)
+    - [Downloading via the file API and web services](#downloading-via-the-file-api-and-web-services)
 15. [Showing a report on a page (block and filter)](#showing-a-report-on-a-page-block-and-filter)
 16. [Managing report views (list page)](#managing-report-views-list-page)
 17. [Export and import](#export-and-import)
@@ -767,6 +768,21 @@ A published report can be **emailed automatically** on a recurring basis — dai
 | Per-user filter + "View as" | If the report uses a [per-user filter](#per-user-filter), set **View report as → Recipient** so each person receives only their own rows. "View as a fixed user" would send that one user's rows to everyone. |
 | Re-publishing resets audiences | Re-publishing the view (or editing its SQL) rebuilds the report's audiences. A schedule that targeted an old audience may lose its recipients — re-check the schedule after re-publishing. |
 | Scheduling a **chart** report | For a view with a [chart](#charts) configured, **Schedule emails** targets the **chart** report, so the emailed report *is* the graph. Tabular export formats (CSV / Excel / PDF) strip the chart image to an empty cell — pick an **HTML** format so the chart survives the email. Views without a chart schedule the data table as usual. |
+
+### Downloading via the file API and web services
+
+A published report can be downloaded in any enabled [data format](https://docs.moodle.org/en/Data_formats) (CSV, Excel, JSON, HTML, …) over HTTP, so scripts and integrations can pull the rows directly:
+
+```
+/pluginfile.php/1/report_sql/download/<queryid>?dataformat=csv
+/webservice/pluginfile.php/1/report_sql/download/<queryid>?token=<wstoken>&dataformat=csv
+```
+
+- `<queryid>` is the id of the SQL query (not the Report Builder report id).
+- `dataformat` is **required** — the name of an enabled Moodle data format plugin, e.g. `csv`, `excel`, `json`.
+- For the web service URL, the token's external service needs **Can download files** ticked, and the token's user must be able to open the report.
+- Access is the same as the report itself (Report Builder context + audience), and rows are scoped to the requesting user (per-user / teacher-course filters). If **Show download button** is off for the query, downloads are refused.
+- Timestamp and `%%CASE%%` columns are formatted as in the report table.
 
 ---
 
