@@ -42,6 +42,12 @@ $query   = query::get($id);
 $returnurl = new moodle_url('/report/sql/index.php');
 
 try {
+    if (
+        in_array($action, ['publish', 'unpublish'], true) &&
+        (int) $query->record()->ownerid !== (int) $USER->id
+    ) {
+        require_capability('report/sql:viewall', $context);
+    }
     switch ($action) {
         case 'publish':
             require_capability('report/sql:author', $context);

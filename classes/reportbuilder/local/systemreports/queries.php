@@ -257,6 +257,8 @@ class queries extends system_report {
                 if (
                     (!is_siteadmin($row->ownerid) || is_siteadmin($USER))
                     && has_capability('report/sql:author', \context_system::instance())
+                    && ((int) $row->ownerid === (int) $USER->id
+                        || has_capability('report/sql:viewall', \context_system::instance()))
                 ) {
                     if ($row->status === query::STATUS_DRAFT) {
                         $buttons .= html_writer::link(
