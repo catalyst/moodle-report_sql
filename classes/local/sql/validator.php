@@ -588,13 +588,13 @@ class validator {
                 $id = $m['id'];
                 $idl = strtolower($id);
 
-                // Strip "prefix_" or the actual configured DB prefix (e.g. "mdl_") so users can
+                // Strip the generic "mdl_" prefix or the actual configured DB prefix so users can
                 // paste SQL from tools that output fully-prefixed names. This runs regardless of
-                // position so qualified column references (e.g. prefix_user.deleted) are rewritten
+                // position so qualified column references (e.g. mdl_user.deleted) are rewritten
                 // to {user}.deleted too, not just the table reference after FROM/JOIN.
                 $stripped = null;
-                if (str_starts_with($idl, 'prefix_')) {
-                    $stripped = substr($idl, 7);
+                if (str_starts_with($idl, 'mdl_')) {
+                    $stripped = substr($idl, 4);
                 } else if ($dbprefix !== '' && str_starts_with($idl, $dbprefix)) {
                     $stripped = substr($idl, strlen($dbprefix));
                 }
@@ -625,42 +625,6 @@ class validator {
             },
             $sql
         );
-        return $result ?? $sql;
-    }
-
-    /**
-     * Strip Moodle `{tablename}` braces for display, leaving string/comment contents untouched.
-     *
-     * @param string $sql Stored SQL.
-     * @return string SQL with braces removed around table references.
-     */
-    public static function strip_braces(string $sql): string {
-        $pattern = '/'
-            . '(?P<str>\'(?:[^\']|\'\')*\')'
-            . '|(?P<dstr>"(?:[^"]|"")*")'
-            . '|(?P<lcmt>--[^\n]*)'
-            . '|(?P<hcmt>\#[^\n]*)'
-            . '|(?P<bcmt>\/\*[\s\S]*?\*\/)'
-            . '|\{(?P<tbl>[a-z0-9_]+)\}'
-            . '/is';
-        $result = preg_replace_callback($pattern, static function (array $m): string {
-            if (isset($m['str']) && $m['str'] !== '') {
-                return $m['str'];
-            }
-            if (isset($m['dstr']) && $m['dstr'] !== '') {
-                return $m['dstr'];
-            }
-            if (isset($m['lcmt']) && $m['lcmt'] !== '') {
-                return $m['lcmt'];
-            }
-            if (isset($m['hcmt']) && $m['hcmt'] !== '') {
-                return $m['hcmt'];
-            }
-            if (isset($m['bcmt']) && $m['bcmt'] !== '') {
-                return $m['bcmt'];
-            }
-            return $m['tbl'];
-        }, $sql);
         return $result ?? $sql;
     }
 

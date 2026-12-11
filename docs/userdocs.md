@@ -128,7 +128,7 @@ Click **Save changes** to store. Editing the SQL of a published view reverts it 
 
 - A single `SELECT` or `WITH … SELECT`. No `INSERT`, `UPDATE`, `DELETE`, or multiple statements.
 - No semicolons.
-- You do **not** need to type the `{}` braces. Just write the bare table name (e.g. `user`, `course`) and the plugin wraps it in Moodle's `{tablename}` syntax on save, resolving it to the real prefixed table name (`mdl_user`, …) at runtime. Writing the braces yourself (`{user}`) also works if you prefer. By default the editor shows table names **without** braces; an admin can switch this on with the **Show table braces in editor** setting (see [Admin settings](#admin-settings)).
+- Write table names in Moodle's `{tablename}` syntax (e.g. `{user}`, `{course}`), exactly as in Moodle PHP code, so SQL copies cleanly between this plugin and code. The braces are resolved to the real prefixed table name (`mdl_user`, …) at runtime, and are always shown in the editor. If you paste SQL with a bare (`user`) or prefixed (`mdl_user`) table name, it is converted to `{user}` on save.
 
 ### Always alias tables
 
@@ -331,10 +331,10 @@ The filter comes from the **page's course**, so the same block on different cour
 
 ### `{tablename}` — table names
 
-Curly-brace table syntax, resolved to the prefixed table name (`{user}` → `mdl_user`) when the view is built. **Braces are optional** — write the bare name (`user`) and the editor adds them on save. Type them yourself only if you prefer. The editor shows names brace-free by default; an admin can turn on the **Show table braces in editor** setting (see [Admin settings](#admin-settings)) to display the `{table}` braces instead.
+Curly-brace table syntax, resolved to the prefixed table name (`{user}` → `mdl_user`) when the view is built. Queries are always stored and shown with braces. Bare (`user`) and prefixed (`mdl_user`) names — for example from imported or pasted SQL — are converted to `{user}` on save.
 
 ```sql
-SELECT u.id, u.firstname FROM user u WHERE u.deleted = 0
+SELECT u.id, u.firstname FROM {user} u WHERE u.deleted = 0
 ```
 
 ### `%%WWWROOT%%` — your site URL
@@ -892,7 +892,6 @@ Common messages:
 | Table denylist | Built-in protected tables (`config`, `sessions`, token, password-history and similar) | Comma / space / newline separated table names that may never be queried. Fully editable — removing an entry allows that table, so edit with care |
 | SQL syntax highlight and autocomplete | On | CodeMirror 6 editor with keyword/table/column autocomplete from the live database |
 | Show last modified column | On | Show a sortable **Last modified** column in the SQL data sources list |
-| Show table braces in editor | Off | Show Moodle `{table}` braces around table names in the SQL editor. Off = tables shown brace-free (braces still added automatically on save). Purely a display preference |
 | Dropdown filter threshold | `30` | A text column with this many distinct values or fewer (measured at publish) gets a dropdown filter instead of free-text. `0` disables (all text columns stay free-text) |
 | Dropdown filter row ceiling | `100000` | Skip dropdown-filter detection when a published view has more rows than this, so a large report avoids a per-column distinct scan at publish (its text columns stay free-text). `0` = always probe. Only relevant when the threshold above is non-zero |
 | AI SQL generation | Off | Show the AI question box on the edit form. Requires **local_sqlchat** installed and configured |
