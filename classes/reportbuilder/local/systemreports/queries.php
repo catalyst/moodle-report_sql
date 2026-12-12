@@ -114,6 +114,8 @@ class queries extends system_report {
         [$where, $params] = $this->build_visibility_condition();
         $this->add_base_condition_sql($where, $params);
 
+        $this->set_initial_sort_column("{$entityname}:name", SORT_ASC);
+
         $this->set_downloadable(true, get_string('reportsources', 'report_sql'));
 
         // Delegated click handler for the "Copy embed code" kebab action (see add_report_actions()).
