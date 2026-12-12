@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026121705] - 2026-12-22
+
+### Changed
+
+- Sort the list of report sources by name by default.
+
 ## [2026121704] - 2026-12-22
 
 ### Added
