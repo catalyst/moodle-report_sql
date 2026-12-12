@@ -92,14 +92,7 @@ if (has_capability('report/sql:author', $syscontext)) {
         'get'
     );
 
-    echo html_writer::div($newbutton . $samplesbutton, 'd-flex flex-wrap gap-2 align-items-start');
-}
-
-// Render the Bulk actions menu (export / import / delete) shown at the foot of the listing.
-$rendertransferbuttons = function () use ($OUTPUT, $syscontext) {
-    if (!has_capability('report/sql:author', $syscontext)) {
-        return;
-    }
+    // The Bulk actions menu (export / import / delete).
     $menu = new action_menu();
     $menu->set_menu_trigger(get_string('bulkactions', 'report_sql'), 'btn btn-secondary');
     $menu->add(new action_menu_link_secondary(
@@ -118,7 +111,7 @@ $rendertransferbuttons = function () use ($OUTPUT, $syscontext) {
         get_string('delete', 'report_sql')
     ));
 
-    // Managers (viewall) get a Report usage button on the same row as Bulk actions.
+    // Managers (viewall) also get a Report usage button.
     $usagebutton = '';
     if (has_capability('report/sql:viewall', $syscontext)) {
         $usagebutton = html_writer::link(
@@ -129,8 +122,11 @@ $rendertransferbuttons = function () use ($OUTPUT, $syscontext) {
         );
     }
 
-    echo html_writer::div($OUTPUT->render($menu) . $usagebutton, 'd-flex flex-wrap gap-2 mt-4');
-};
+    echo html_writer::div(
+        $newbutton . $samplesbutton . $OUTPUT->render($menu) . $usagebutton,
+        'd-flex flex-wrap gap-2 align-items-start'
+    );
+}
 
 // Render the queries listing as a Report Builder system report: paging, per-column sorting and
 // filtering come for free. The 'courseid' parameter scopes the base visibility condition to the
@@ -145,7 +141,5 @@ $report = system_report_factory::create(
     ['courseid' => $courseid]
 );
 echo $report->output();
-
-$rendertransferbuttons();
 
 echo $OUTPUT->footer();
