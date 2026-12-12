@@ -1,0 +1,17 @@
+# Changelog
+
+## [2026120703] - 2026-12-12
+
+### Changed
+
+- Sort the list of report sources by name by default
+
+## [2026120702] - 2026-12-11
+
+### Changed
+
+- Sort the new language strings alphabetically
+
+### Fixed
+
+- Stop editing a report from incrementing its report id
