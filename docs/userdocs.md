@@ -2,7 +2,7 @@
 
 # SQL Reports — User Documentation
 
-🏠 **[Project home on GitHub](https://github.com/marcusgreen/report_sql)**
+🏠 **Project home on GitHub:** [https://github.com/catalyst/moodle-report_sql](https://github.com/catalyst/moodle-report_sql)
 
 SQL Report (`report_sql`) lets you write a SQL `SELECT` query, click **Publish**, and get a fully-configurable Moodle **Report Builder** report — no PHP required. Publishing turns your SQL into a database view, reads its columns, and registers a Report Builder data source pointing at that view. From there you choose columns, add filters, sort, chart, schedule exports, and control who can see it. Warning report writing tools run the risk of leaking information, test and double check who can see the information in anything created.
 
@@ -626,7 +626,7 @@ If an administrator has installed the **local_sqlchat** plugin and enabled **AI 
 
 In the event of an error on save the SQL will be copied into the AI Generation area prefixed with the string "Fix this". Clicking the button will result in a round trip to the remote LLM and the result will be copied into the SQL area ready for resubmission and syntax check.
 
-To enable: install [local_sqlchat](https://github.com/marcusgreen/moodle-local_sqlchat), configure its API key, then turn on **AI SQL generation** at **Site admin → Reports → SQL Report**.
+To enable: install `local_sqlchat` ([https://github.com/marcusgreen/moodle-local_sqlchat](https://github.com/marcusgreen/moodle-local_sqlchat)), configure its API key, then turn on **AI SQL generation** at **Site admin → Reports → SQL Report**.
 
 ---
 
@@ -778,7 +778,7 @@ Besides opening the full report viewer, a published report can be surfaced **inl
 
 A Moodle block that pins **one** published report — as a table or chart — on a course page, the site front page, or the user Dashboard.
 
-1. Install [`block_sqlreports`](https://github.com/marcusgreen/moodle-block_sqlreports) (it depends on `report_sql`, so install this plugin first).
+1. Install `block_sqlreports` ([https://github.com/catalyst/moodle-block_sqlreports](https://github.com/catalyst/moodle-block_sqlreports)) (it depends on `report_sql`, so install this plugin first).
 2. Turn editing on, **Add a block → SQL reports**.
 3. In the block's config, pick a **published** report (only published views are listed) and a **display mode**: *Auto* (chart if the report has a chart configured, else table), *Table*, or *Chart*.
 

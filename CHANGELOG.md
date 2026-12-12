@@ -5,6 +5,7 @@
 ### Changed
 
 - Sort the list of report sources by name by default
+- Point the documentation links at the Catalyst repositories
 - Move the Bulk actions and Report usage buttons to the top of the report sources list
 
 ## [2026120702] - 2026-12-11

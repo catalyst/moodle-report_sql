@@ -30,10 +30,10 @@ The [full user documentation](docs/userdocs.md) covers the edit form, writing SQ
 A published report can also be shown **inline on a page**, rendered through the same per-viewer
 access path as the report viewer — each person sees only the rows they are allowed to:
 
-- **[filter_sqlreports](https://github.com/marcusgreen/moodle-filter_sqlreports)** — a text filter
+- **filter_sqlreports** ([https://github.com/catalyst/moodle-filter_sqlreports](https://github.com/catalyst/moodle-filter_sqlreports)) — a text filter
   that embeds a report in any Moodle text (a label, Page, Book chapter, forum post, or course
   summary) with a `[[sqlreport:ID]]` marker.
-- **[block_sqlreports](https://github.com/marcusgreen/moodle-block_sqlreports)** — a block that pins
+- **block_sqlreports** ([https://github.com/catalyst/moodle-block_sqlreports](https://github.com/catalyst/moodle-block_sqlreports)) — a block that pins
   one published report (as a table or chart) on a course page, the site front page, or the Dashboard.
 
 See [Showing a report on a page](docs/userdocs.md#showing-a-report-on-a-page-block-and-filter) in the
