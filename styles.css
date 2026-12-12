@@ -65,6 +65,20 @@
     height: auto;
 }
 
+/* Docs contents: inline above the content by default; the report_sql/docs_toc module adds
+   rs-docs-floating to the wrapper when the left margin has room for the floating copy. */
+.rs-docs-toc {
+    display: none;
+}
+
+.rs-docs-floating .rs-docs-toc {
+    display: block;
+}
+
+.rs-docs-floating .rs-docs-toc-inline {
+    display: none;
+}
+
 /* Docs floating contents: about 30% wider on very wide screens, where the left margin has room.
    !important is needed to override the inline width set in docs.php. */
 @media (min-width: 1600px) {
