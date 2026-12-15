@@ -55,5 +55,12 @@ function xmldb_report_sql_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120700, 'report', 'sql');
     }
 
+    if ($oldversion < 2026121500) {
+        // Site-wide reports were sometimes stored against the site course (id 1) instead of 0, which made
+        // the list show the site name as their course. Normalise them to site-wide.
+        $DB->set_field('report_sql_query', 'courseid', 0, ['courseid' => SITEID]);
+        upgrade_plugin_savepoint(true, 2026121500, 'report', 'sql');
+    }
+
     return true;
 }

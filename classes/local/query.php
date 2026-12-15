@@ -653,7 +653,8 @@ class query {
             'description'       => $desctext,
             'descriptionformat' => $descformat,
             'querysql'          => $sql,
-            'courseid'          => (int) ($data->courseid ?? 0),
+            // The site course (SITEID) means site-wide, which this plugin stores as 0.
+            'courseid'          => (int) ($data->courseid ?? 0) === (int) SITEID ? 0 : (int) ($data->courseid ?? 0),
             'visible'           => isset($data->visible) ? (int) (bool) $data->visible : 1,
             'download_visible'  => isset($data->download_visible) ? (int) (bool) $data->download_visible : 1,
             'audiencemeta'      => report_visibility::build_audiencemeta($data),
