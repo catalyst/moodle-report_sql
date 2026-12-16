@@ -120,9 +120,7 @@ if ($existing) {
         $existing->$key = $value;
     }
     // Legacy rows may store the site course (SITEID) for a site-wide report; show them as site-wide.
-    if ((int) $existing->courseid === (int) SITEID) {
-        $existing->courseid = 0;
-    }
+    $existing->courseid = query::normalise_courseid($existing->courseid);
     $formdefaults = $existing;
 } else if ($courseid) {
     $formdefaults = (object) ['courseid' => $courseid];
