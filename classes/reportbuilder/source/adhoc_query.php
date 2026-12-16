@@ -119,19 +119,30 @@ class adhoc_query extends datasource {
             }
         }
 
-        // Page-course filter: the block's report list links here with ?pagecourseid=<course>, so scope
-        // rows to the course the viewer came from (as the block's inline render does).
+        $this->add_page_course_condition($query, $meta, $alias);
+    }
+
+    /**
+     * Page-course filter: the block's report list links here with ?pagecourseid=<course>, so scope rows
+     * to the course the viewer came from (as the block's inline render does).
+     *
+     * @param query $query Backing query.
+     * @param array $meta Columns metadata.
+     * @param string $alias View table alias.
+     */
+    private function add_page_course_condition(query $query, array $meta, string $alias): void {
         $pagecoursecolumn = $query->pagecoursecolumn();
         $pagecourseid = $this->requested_page_course((int) $this->get_report_persistent()->get('id'));
-        if ($pagecoursecolumn !== '' && array_key_exists($pagecoursecolumn, $meta) && $pagecourseid > 0) {
-            if (self::can_access_course($pagecourseid)) {
-                $param = \core_reportbuilder\local\helpers\database::generate_param_name();
-                $this->add_base_condition_sql("{$alias}.{$pagecoursecolumn} = :{$param}", [$param => $pagecourseid]);
-            } else {
-                // A course the viewer cannot access (or that does not exist) yields no rows rather than being ignored.
-                $this->add_base_condition_sql('1 = 0');
-            }
+        if ($pagecoursecolumn === '' || !array_key_exists($pagecoursecolumn, $meta) || $pagecourseid <= 0) {
+            return;
         }
+        if (!self::can_access_course($pagecourseid)) {
+            // A course the viewer cannot access (or that does not exist) yields no rows rather than being ignored.
+            $this->add_base_condition_sql('1 = 0');
+            return;
+        }
+        $param = \core_reportbuilder\local\helpers\database::generate_param_name();
+        $this->add_base_condition_sql("{$alias}.{$pagecoursecolumn} = :{$param}", [$param => $pagecourseid]);
     }
 
     /**

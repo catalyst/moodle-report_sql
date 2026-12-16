@@ -87,7 +87,7 @@ final class adhoc_query_pagecourse_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $a = $this->getDataGenerator()->create_course(['fullname' => 'Alpha course']);
-        $b = $this->getDataGenerator()->create_course(['fullname' => 'Beta course']);
+        $this->getDataGenerator()->create_course(['fullname' => 'Beta course']);
         $reportid = $this->published_report();
 
         $_GET['pagecourseid'] = (string) $a->id;
