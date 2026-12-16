@@ -88,7 +88,7 @@ if ($format === 'csv' && !$q->download_visible()) {
 }
 // Single shared fetch path: applies the same per-user / teacher-course row scoping as the RB
 // report, so chart and CSV output cannot leak rows the report table would hide.
-$rows = $q->fetch_rows_for_viewer($rowlimit, optional_param(page_course::PARAM, 0, PARAM_INT));
+$rows = $q->fetch_rows_for_viewer($rowlimit, page_course::requested($q->chart_report_id()));
 
 // CSV export — stream and exit before any HTML output.
 if ($format === 'csv') {
