@@ -124,9 +124,27 @@ class adhoc_query extends datasource {
         $pagecoursecolumn = $query->pagecoursecolumn();
         $pagecourseid = $this->requested_page_course((int) $this->get_report_persistent()->get('id'));
         if ($pagecoursecolumn !== '' && array_key_exists($pagecoursecolumn, $meta) && $pagecourseid > 0) {
-            $param = \core_reportbuilder\local\helpers\database::generate_param_name();
-            $this->add_base_condition_sql("{$alias}.{$pagecoursecolumn} = :{$param}", [$param => $pagecourseid]);
+            if (self::can_access_course($pagecourseid)) {
+                $param = \core_reportbuilder\local\helpers\database::generate_param_name();
+                $this->add_base_condition_sql("{$alias}.{$pagecoursecolumn} = :{$param}", [$param => $pagecourseid]);
+            } else {
+                // A course the viewer cannot access (or that does not exist) yields no rows rather than being ignored.
+                $this->add_base_condition_sql('1 = 0');
+            }
         }
+    }
+
+    /**
+     * Whether the current user may access a course, so a pagecourseid cannot be used to probe other courses.
+     *
+     * @param int $courseid Course id from the request.
+     * @return bool
+     */
+    private static function can_access_course(int $courseid): bool {
+        global $DB;
+
+        $course = $DB->get_record('course', ['id' => $courseid]);
+        return $course && can_access_course($course, null, '', true);
     }
 
     /**
