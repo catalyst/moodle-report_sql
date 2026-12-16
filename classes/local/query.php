@@ -512,7 +512,8 @@ class query {
             if (!array_key_exists($pagecoursecolumn, $meta)) {
                 throw new \moodle_exception('errchartnotconfigured', 'report_sql');
             }
-            $wheres[] = "{$pagecoursecolumn} = :rs_pc";
+            // A course the viewer cannot access yields no rows, matching the Report Builder datasource.
+            $wheres[] = page_course::can_access($pagecourseid) ? "{$pagecoursecolumn} = :rs_pc" : '1 = 0';
             $params['rs_pc'] = $pagecourseid;
             // On a single course page every row is that course, so hide the now-constant column.
             // Only reached when $pagecourseid > 0 (a real course page); chart.php and the RB report

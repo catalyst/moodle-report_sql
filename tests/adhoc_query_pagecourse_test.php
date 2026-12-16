@@ -142,4 +142,27 @@ final class adhoc_query_pagecourse_test extends \advanced_testcase {
         $_GET['pagecourseid'] = (string) $mine->id;
         $this->assertContains('Alpha course', $this->rendered_fullnames($reportid));
     }
+
+    public function test_site_id_means_no_page_course_scope(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->getDataGenerator()->create_course(['fullname' => 'Alpha course']);
+        $reportid = $this->published_report();
+
+        $_GET['pagecourseid'] = (string) SITEID;
+        $this->assertContains('Alpha course', $this->rendered_fullnames($reportid));
+    }
+
+    public function test_missing_filter_columns_fail_closed(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->getDataGenerator()->create_course(['fullname' => 'Alpha course']);
+        $reportid = $this->published_report();
+        $queryid = (int) get_config('report_sql', 'queryid_for_report_' . $reportid);
+
+        // A configured filter column that is no longer in the view must hide everything, not everything-unfiltered.
+        $DB->set_field('report_sql_query', 'coursecolumn', 'gone', ['id' => $queryid]);
+        $this->assertSame([], $this->rendered_fullnames($reportid));
+    }
 }

@@ -22,6 +22,7 @@ use core_reportbuilder\local\entities\base;
 use core_reportbuilder\local\report\column;
 use lang_string;
 use report_sql\local\chart_presenter;
+use report_sql\local\page_course;
 use report_sql\local\query;
 
 /**
@@ -129,7 +130,8 @@ class chart_view extends base {
         $labelsize = max(11, min(48, (int) ($chartmeta['labelsize'] ?? 16)));
 
         // Viewer-scoped fetch: same per-user / teacher-course row filtering as the data report.
-        $rows = $q->fetch_rows_for_viewer($rowlimit);
+        // The chart report is opened from the block with the same pagecourseid parameter as the data report.
+        $rows = $q->fetch_rows_for_viewer($rowlimit, page_course::requested($q->chart_report_id()));
         [$labels, $values] = chart_presenter::chart_series($rows, $xcol, $ycol, $q->column_textcase($xcol), $q->column_dateformat($xcol));
 
         $title = format_string($rec->name);
