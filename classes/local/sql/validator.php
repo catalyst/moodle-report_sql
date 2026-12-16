@@ -84,17 +84,21 @@ class validator {
         // Sessions.
         'sessions', 'mnet_session',
         // OAuth2.
-        'oauth2_issuer', 'oauth2_endpoint', 'oauth2_user_field_mapping',
+        'oauth2_issuer',
         'oauth2_access_token', 'oauth2_refresh_token', 'oauth2_system_account',
-        'auth_oauth2_linked_login', 'badge_backpack_oauth2',
+        'auth_oauth2_linked_login', 'badge_backpack_oauth2', 'badge_backpack',
         // Web service / API tokens.
-        'external_tokens', 'external_services', 'external_services_users',
+        'external_tokens', 'registration_hubs',
         'lti_access_tokens', 'enrol_lti_lti2_share_key',
+        // LTI shared secrets (generic name/value or JSON columns that the column denylist can't see).
+        'lti_types_config', 'lti_tool_proxies', 'enrol_lti_lti2_consumer',
+        // Credentials held in per-plugin config (name/value rows) or JSON blobs.
+        'repository_instance_config', 'portfolio_instance_config', 'portfolio_mahara_queue',
+        'ai_providers',
         // Keys & secrets.
-        'user_private_key', 'tool_mfa_secrets', 'messageinbound_datakeys',
-        'message_airnotifier_devices',
-        // Tasks.
-        'task_adhoc',
+        'user_private_key', 'tool_mfa', 'tool_mfa_secrets', 'messageinbound_datakeys',
+        // Mobile push tokens and device identifiers.
+        'user_devices',
     ];
 
     /**
@@ -798,18 +802,40 @@ class validator {
     }
 
     /**
-     * Lowercased denylist of tables to reject. Admin-editable via the 'denytables' setting,
-     * which is seeded from {@see DENY_TABLES}. The setting is the single source of truth: an
-     * admin may add, remove or clear entries. Only when the setting has never been saved
+     * Lowercased extra table denylist that only config.php can set: $CFG->report_sql_denytables
+     * (an array, or a comma / space / new-line separated string). Empty by default. It is added to
+     * the admin-editable 'denytables' setting and cannot be changed through the UI.
+     *
+     * @return string[]
+     */
+    public static function config_denytables(): array {
+        global $CFG;
+        return self::parse_list($CFG->report_sql_denytables ?? '');
+    }
+
+    /**
+     * Lowercased denylist of tables to reject: the admin-editable 'denytables' setting plus the
+     * config.php list ({@see config_denytables()}). The setting is seeded from {@see DENY_TABLES};
+     * an admin may add, remove or clear entries. Only when the setting has never been saved
      * (config unset) does the built-in baseline apply.
      *
      * @return string[]
      */
     private static function denied_tables(): array {
         $raw = get_config('report_sql', 'denytables');
-        if ($raw === false) {
-            // Setting never saved — fall back to the built-in baseline.
-            return self::DENY_TABLES;
+        $setting = $raw === false ? self::DENY_TABLES : self::parse_list($raw);
+        return array_values(array_unique(array_merge($setting, self::config_denytables())));
+    }
+
+    /**
+     * Split a comma / whitespace separated string (or array) of names into a lowercased list.
+     *
+     * @param string|string[] $raw
+     * @return string[]
+     */
+    private static function parse_list($raw): array {
+        if (is_array($raw)) {
+            $raw = implode(',', $raw);
         }
         $items = preg_split('/[\s,]+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         return array_map('strtolower', $items);

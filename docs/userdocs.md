@@ -906,10 +906,19 @@ Any of these settings can be **forced** from Moodle's `config.php`, using core's
 // In config.php, before require_once(__DIR__ . '/lib/setup.php');
 
 // Lock the denylist so no admin can remove a protected column.
-$CFG->forced_plugin_settings['report_sql']['denycolumns'] = 'password,passwordhash,password_hash,secret,client_secret,sesskey,sid,apikey,api_key,token,accesstoken,refreshtoken,sharekey,salt,hash,signature,privatekey,private_key,clientid,client_id';
+$CFG->forced_plugin_settings['report_sql']['denycolumns'] = 'password,passwordhash,password_hash,secret,client_secret,sesskey,sid,apikey,api_key,token,accesstoken,refreshtoken,sharekey,salt,hash,signature,privatekey,private_key,clientid,client_id,enrolmentkey,quitpassword,moderatorpass,viewerpass,guestpassword,consumerkey,consumersecret,resourcekey,servicesalt,pushid';
 
 // You can lock the checkboxes too (1 = on, 0 = off):
 // $CFG->forced_plugin_settings['report_sql']['aigenerate'] = 0;
+```
+
+### Extra tables that no admin can unblock
+
+The **Table denylist** setting is editable by any admin with `moodle/site:config`. For an advanced extra layer, a system administrator can add a second list in `config.php`. It is added to the setting, appears read-only on the settings page as *Additional table denylist (config.php)*, and cannot be changed through the UI. It is empty by default.
+
+```php
+// In config.php, before require_once(__DIR__ . '/lib/setup.php');
+$CFG->report_sql_denytables = ['my_plugin_api_keys', 'other_plugin_secrets']; // or a comma separated string
 ```
 
 Assign each key individually (rather than `$CFG->forced_plugin_settings = [...]`) so you never risk overwriting forced settings that another plugin — or an earlier line in `config.php` — has already set.
