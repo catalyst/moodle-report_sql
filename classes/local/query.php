@@ -623,6 +623,17 @@ class query {
     }
 
     /**
+     * Normalise a course id for storage: the site course (SITEID) means site-wide, which is stored as 0.
+     *
+     * @param int|string|null $courseid Raw course id, empty for site-wide.
+     * @return int The course id to store.
+     */
+    public static function normalise_courseid(int|string|null $courseid): int {
+        $courseid = (int) $courseid;
+        return $courseid === (int) SITEID ? 0 : $courseid;
+    }
+
+    /**
      * Save (create or update) a query record. Validates the SQL before storing.
      *
      * @param \stdClass $data Form data: id?, name, description, querysql.
@@ -653,7 +664,7 @@ class query {
             'description'       => $desctext,
             'descriptionformat' => $descformat,
             'querysql'          => $sql,
-            'courseid'          => (int) ($data->courseid ?? 0),
+            'courseid'          => self::normalise_courseid($data->courseid ?? null),
             'visible'           => isset($data->visible) ? (int) (bool) $data->visible : 1,
             'download_visible'  => isset($data->download_visible) ? (int) (bool) $data->download_visible : 1,
             'audiencemeta'      => report_visibility::build_audiencemeta($data),

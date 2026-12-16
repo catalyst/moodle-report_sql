@@ -372,8 +372,9 @@ class transfer {
                 continue;
             }
 
-            // Demote a courseid that does not exist on this site to site-wide (0), and report it.
-            $courseid = (int) ($source['courseid'] ?? 0);
+            // Demote a courseid that does not exist on this site to site-wide (0), and report it. The site
+            // course (SITEID) also means site-wide, so it is stored as 0 without being reported.
+            $courseid = query::normalise_courseid($source['courseid'] ?? null);
             if ($courseid > 0 && !$DB->record_exists('course', ['id' => $courseid])) {
                 $demoted[$name] = $courseid;
                 $courseid = 0;

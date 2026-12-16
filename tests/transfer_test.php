@@ -77,6 +77,18 @@ final class transfer_test extends \advanced_testcase {
         $this->assertSame(0, (int) $rec->courseid);
     }
 
+    public function test_import_stores_site_course_as_sitewide(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $result = transfer::import([$this->source(['name' => 'Global', 'courseid' => SITEID])], [0]);
+
+        $this->assertSame(1, $result['imported']);
+        $this->assertArrayNotHasKey('Global', $result['demoted']);
+        $this->assertSame(0, (int) $DB->get_field(query::TABLE, 'courseid', ['name' => 'Global'], MUST_EXIST));
+    }
+
     public function test_import_fires_query_created_event(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
