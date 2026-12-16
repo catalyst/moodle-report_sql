@@ -91,7 +91,7 @@ class get_embed extends external_api {
         $mode = in_array($mode, ['auto', 'table', 'chart'], true) ? $mode : 'auto';
 
         try {
-            $rows = $query->fetch_rows_for_viewer(self::ROW_LIMIT, $pagecourseid);
+            $rows = $query->fetch_rows_for_viewer(rowlimit: self::ROW_LIMIT, pagecourseid: $pagecourseid);
         } catch (\moodle_exception $e) {
             // Misconfigured filter column fails closed: never surface raw rows or DB errors.
             return ['html' => ''];

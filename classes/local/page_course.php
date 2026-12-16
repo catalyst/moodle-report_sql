@@ -25,7 +25,7 @@ namespace report_sql\local;
  * This is a convenience scope that only ever narrows rows; it is not an access control.
  *
  * @package   report_sql
- * @copyright 2026 Marcus Green
+ * @copyright 2026 Kevin Pham <kevinpham@catalyst-au.net>
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class page_course {
@@ -49,15 +49,28 @@ final class page_course {
 
         $param = optional_param(self::PARAM, null, PARAM_INT);
         if ($param !== null) {
-            return self::remember($reportid, $param);
+            return self::remember(reportid: $reportid, courseid: $param);
         }
         if (defined('AJAX_SCRIPT') && AJAX_SCRIPT || $SCRIPT === '/reportbuilder/download.php') {
             return self::remembered($reportid);
         }
         if ($SCRIPT === '/reportbuilder/view.php') {
-            return self::remember($reportid, 0);
+            return self::remember(reportid: $reportid, courseid: 0);
         }
         return 0;
+    }
+
+    /**
+     * The normalised course id from the pagecourseid URL parameter alone, with no session involved.
+     *
+     * For scripts that read the parameter directly (e.g. chart.php), so they agree with
+     * {@see requested()} on what counts as unscoped: 0, negatives and the site id.
+     *
+     * @return int Course id, or 0 when there is no course scope.
+     */
+    public static function from_request(): int {
+        $courseid = optional_param(self::PARAM, 0, PARAM_INT);
+        return $courseid === (int) SITEID ? 0 : max(0, $courseid);
     }
 
     /**

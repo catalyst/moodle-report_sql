@@ -27,7 +27,7 @@ use report_sql\local\query;
  * carrying a pagecourseid parameter (as the SQL block's report list does).
  *
  * @package   report_sql
- * @copyright 2026 Marcus Green
+ * @copyright 2026 Kevin Pham <kevinpham@catalyst-au.net>
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers    \report_sql\reportbuilder\source\adhoc_query
  */
@@ -151,6 +151,17 @@ final class adhoc_query_pagecourse_test extends \advanced_testcase {
 
         $_GET['pagecourseid'] = (string) SITEID;
         $this->assertContains('Alpha course', $this->rendered_fullnames($reportid));
+    }
+
+    public function test_from_request_normalises_the_parameter(): void {
+        $_GET['pagecourseid'] = (string) SITEID;
+        $this->assertSame(0, \report_sql\local\page_course::from_request());
+
+        $_GET['pagecourseid'] = '-4';
+        $this->assertSame(0, \report_sql\local\page_course::from_request());
+
+        $_GET['pagecourseid'] = '7';
+        $this->assertSame(7, \report_sql\local\page_course::from_request());
     }
 
     public function test_missing_filter_columns_fail_closed(): void {
