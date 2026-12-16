@@ -118,6 +118,36 @@ class adhoc_query extends datasource {
                 $this->add_base_condition_sql("{$alias}.{$coursecolumn} {$insql}", $params);
             }
         }
+
+        // Page-course filter: the block's report list links here with ?pagecourseid=<course>, so scope
+        // rows to the course the viewer came from (as the block's inline render does).
+        $pagecoursecolumn = $query->pagecoursecolumn();
+        $pagecourseid = $this->requested_page_course((int) $this->get_report_persistent()->get('id'));
+        if ($pagecoursecolumn !== '' && array_key_exists($pagecoursecolumn, $meta) && $pagecourseid > 0) {
+            $param = \core_reportbuilder\local\helpers\database::generate_param_name();
+            $this->add_base_condition_sql("{$alias}.{$pagecoursecolumn} = :{$param}", [$param => $pagecourseid]);
+        }
+    }
+
+    /**
+     * Course id the viewer opened this report from, or 0 when none.
+     *
+     * The id arrives as a pagecourseid URL parameter. It is remembered in the session per report so the
+     * AJAX requests Report Builder makes for sorting, paging and filtering (which carry no URL parameter)
+     * keep the same scope.
+     *
+     * @param int $reportid Report Builder report id.
+     * @return int
+     */
+    private function requested_page_course(int $reportid): int {
+        global $SESSION;
+
+        $courseid = optional_param('pagecourseid', 0, PARAM_INT);
+        if (!defined('AJAX_SCRIPT') || !AJAX_SCRIPT) {
+            $SESSION->report_sql_pagecourse[$reportid] = $courseid;
+            return $courseid;
+        }
+        return (int) ($SESSION->report_sql_pagecourse[$reportid] ?? 0);
     }
 
     /**
