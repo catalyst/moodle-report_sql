@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace report_sql\reportbuilder\source;
 
 use core_reportbuilder\datasource;
+use report_sql\local\page_course;
 use report_sql\local\query;
 use report_sql\reportbuilder\local\entities\adhoc_view;
 
@@ -50,18 +51,10 @@ class adhoc_query extends datasource {
      * Resolve the bound query and wire up its view as the report's main table.
      */
     protected function initialise(): void {
-        $reportid = (int) $this->get_report_persistent()->get('id');
-        $queryid  = (int) get_config('report_sql', 'queryid_for_report_' . $reportid);
-        if ($queryid <= 0) {
-            // Report exists without a backing query (e.g. listing in admin UI before publish).
+        $query = $this->bound_query();
+        if (!$query) {
+            // Report exists without a resolvable backing query (e.g. listing in admin UI before publish).
             // Use a no-op single-column placeholder so RB validation passes.
-            $this->initialise_placeholder();
-            return;
-        }
-
-        try {
-            $query = query::get($queryid);
-        } catch (\dml_missing_record_exception $e) {
             $this->initialise_placeholder();
             return;
         }
@@ -84,6 +77,7 @@ class adhoc_query extends datasource {
         // (Unless it is the only column — an entity must expose at least one.)
         $useridcolumn = $query->useridcolumn();
         $peruser = $useridcolumn !== '' && array_key_exists($useridcolumn, $meta);
+
         $visiblemeta = ($peruser && count($meta) > 1)
             ? array_diff_key($meta, [$useridcolumn => true])
             : $meta;
@@ -94,30 +88,108 @@ class adhoc_query extends datasource {
         $this->add_entity($entity);
         $this->add_all_from_entity($entity->get_entity_name());
 
-        if ($peruser) {
-            global $USER;
-            $param = \core_reportbuilder\local\helpers\database::generate_param_name();
-            $this->add_base_condition_sql("{$alias}.{$useridcolumn} = :{$param}", [$param => (int) $USER->id]);
-        }
+        $this->add_user_condition($alias, $useridcolumn, $meta);
+        $this->add_teacher_course_condition($query, $meta, $alias);
+        $this->add_page_course_condition($query, $meta, $alias);
+    }
 
-        // Teacher-course filter: limit rows to courses the viewer teaches. The column stays visible
-        // in output (a teacher may teach several courses), so it is not stripped from the entity.
-        $coursecolumn = $query->coursecolumn();
-        if ($coursecolumn !== '' && array_key_exists($coursecolumn, $meta)) {
-            global $DB, $USER;
-            $courseids = query::teacher_course_ids((int) $USER->id);
-            if (!$courseids) {
-                // The viewer teaches no courses, so the report returns no rows.
-                $this->add_base_condition_sql('1 = 0');
-            } else {
-                [$insql, $params] = $DB->get_in_or_equal(
-                    $courseids,
-                    SQL_PARAMS_NAMED,
-                    \core_reportbuilder\local\helpers\database::generate_param_name('_')
-                );
-                $this->add_base_condition_sql("{$alias}.{$coursecolumn} {$insql}", $params);
-            }
+    /**
+     * The query bound to this report, or null when there is none (or it has been deleted).
+     *
+     * @return query|null
+     */
+    private function bound_query(): ?query {
+        $reportid = (int) $this->get_report_persistent()->get('id');
+        $queryid  = (int) get_config('report_sql', 'queryid_for_report_' . $reportid);
+        if ($queryid <= 0) {
+            return null;
         }
+        try {
+            return query::get($queryid);
+        } catch (\dml_missing_record_exception $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Limit rows to the viewing user. A configured column missing from the view fails closed.
+     *
+     * @param string $alias View table alias.
+     * @param string $useridcolumn Configured column holding the user id ('' when the filter is off).
+     * @param array $meta Columns metadata.
+     */
+    private function add_user_condition(string $alias, string $useridcolumn, array $meta): void {
+        global $USER;
+
+        if ($useridcolumn === '') {
+            return;
+        }
+        if (!array_key_exists($useridcolumn, $meta)) {
+            $this->add_base_condition_sql('1 = 0');
+            return;
+        }
+        $param = \core_reportbuilder\local\helpers\database::generate_param_name();
+        $this->add_base_condition_sql("{$alias}.{$useridcolumn} = :{$param}", [$param => (int) $USER->id]);
+    }
+
+    /**
+     * Teacher-course filter: limit rows to courses the viewer teaches. The column stays visible in
+     * output (a teacher may teach several courses), so it is not stripped from the entity.
+     *
+     * @param query $query Backing query.
+     * @param array $meta Columns metadata.
+     * @param string $alias View table alias.
+     */
+    private function add_teacher_course_condition(query $query, array $meta, string $alias): void {
+        global $DB, $USER;
+
+        $coursecolumn = $query->coursecolumn();
+        if ($coursecolumn === '') {
+            return;
+        }
+        if (!array_key_exists($coursecolumn, $meta)) {
+            $this->add_base_condition_sql('1 = 0');
+            return;
+        }
+        $courseids = query::teacher_course_ids((int) $USER->id);
+        if (!$courseids) {
+            // The viewer teaches no courses, so the report returns no rows.
+            $this->add_base_condition_sql('1 = 0');
+            return;
+        }
+        [$insql, $params] = $DB->get_in_or_equal(
+            $courseids,
+            SQL_PARAMS_NAMED,
+            \core_reportbuilder\local\helpers\database::generate_param_name('_')
+        );
+        $this->add_base_condition_sql("{$alias}.{$coursecolumn} {$insql}", $params);
+    }
+
+    /**
+     * Page-course filter: the block's report list links here with ?pagecourseid=<course>, so scope rows
+     * to the course the viewer came from (as the block's inline render does).
+     *
+     * @param query $query Backing query.
+     * @param array $meta Columns metadata.
+     * @param string $alias View table alias.
+     */
+    private function add_page_course_condition(query $query, array $meta, string $alias): void {
+        $pagecoursecolumn = $query->pagecoursecolumn();
+        $pagecourseid = page_course::requested((int) $this->get_report_persistent()->get('id'));
+        if ($pagecoursecolumn === '' || $pagecourseid <= 0) {
+            return;
+        }
+        if (!array_key_exists($pagecoursecolumn, $meta)) {
+            $this->add_base_condition_sql('1 = 0');
+            return;
+        }
+        if (!page_course::can_access($pagecourseid)) {
+            // A course the viewer cannot access (or that does not exist) yields no rows rather than being ignored.
+            $this->add_base_condition_sql('1 = 0');
+            return;
+        }
+        $param = \core_reportbuilder\local\helpers\database::generate_param_name();
+        $this->add_base_condition_sql("{$alias}.{$pagecoursecolumn} = :{$param}", [$param => $pagecourseid]);
     }
 
     /**

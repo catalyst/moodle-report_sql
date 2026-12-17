@@ -209,6 +209,31 @@ final class chart_query_test extends \advanced_testcase {
     }
 
     /**
+     * The chart cell honours the pagecourseid parameter, like the data report does.
+     *
+     * @return void
+     */
+    public function test_render_chart_cell_scopes_to_page_course(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $a = $this->getDataGenerator()->create_course();
+        $b = $this->getDataGenerator()->create_course();
+
+        $sql = 'SELECT shortname AS x, id AS y FROM {course}';
+        $id = query::save($this->chartformdata(['querysql' => $sql]));
+        query::get($id)->publish();
+        query::save($this->chartformdata(['id' => $id, 'querysql' => $sql, 'pagecoursecolumn' => 'y']));
+
+        $_GET['pagecourseid'] = (string) $a->id;
+        preg_match('/base64,([A-Za-z0-9+\/=]+)/', chart_view::render_chart_cell($id), $m);
+        unset($_GET['pagecourseid']);
+        $svg = base64_decode($m[1]);
+
+        $this->assertStringContainsString('>' . $a->shortname . '<', $svg);
+        $this->assertStringNotContainsString('>' . $b->shortname . '<', $svg);
+    }
+
+    /**
      * render_chart_cell() returns empty for a missing id, an unpublished query, or one with no chart.
      *
      * @return void

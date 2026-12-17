@@ -25,6 +25,7 @@
 require(__DIR__ . '/../../config.php');
 
 use report_sql\local\chart_presenter;
+use report_sql\local\page_course;
 use report_sql\local\query;
 
 $id       = required_param('id', PARAM_INT);
@@ -82,15 +83,18 @@ $type     = $chartmeta['type'];
 if (!$q->columns_meta()) {
     throw new moodle_exception('errchartnotconfigured', 'report_sql');
 }
+if ($format === 'csv' && !$q->download_visible()) {
+    throw new moodle_exception('downloaddisabled', 'report_sql');
+}
 // Single shared fetch path: applies the same per-user / teacher-course row scoping as the RB
 // report, so chart and CSV output cannot leak rows the report table would hide.
-$rows = $q->fetch_rows_for_viewer($rowlimit);
+$rows = $q->fetch_rows_for_viewer(
+    rowlimit: $rowlimit,
+    pagecourseid: page_course::requested($q->chart_report_id())
+);
 
 // CSV export — stream and exit before any HTML output.
 if ($format === 'csv') {
-    if (!$q->download_visible()) {
-        throw new moodle_exception('downloaddisabled', 'report_sql');
-    }
     $filename = clean_filename($rec->name) . '.csv';
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -114,7 +118,9 @@ if ($format === 'csv') {
 // chart report was introduced).
 $chartreportid = $q->chart_report_id();
 if ($chartreportid > 0) {
-    redirect(new moodle_url('/reportbuilder/view.php', ['id' => $chartreportid]));
+    redirect(new moodle_url('/reportbuilder/view.php', ['id' => $chartreportid] + array_filter([
+        page_course::PARAM => page_course::from_request(),
+    ])));
 }
 
 [$labels, $values] = chart_presenter::chart_series($rows, $xcol, $ycol, $q->column_textcase($xcol), $q->column_dateformat($xcol));
