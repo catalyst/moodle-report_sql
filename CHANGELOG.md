@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026121702] - 2026-12-22
+
+### Fixed
+
+- Fix an SQL error when a report's query ends with a comment.
+
 ## [2026121701] - 2026-12-21
 
 ### Added
