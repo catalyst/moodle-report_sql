@@ -621,13 +621,16 @@ class validator {
                 $id = $m['id'];
                 $idl = strtolower($id);
 
-                // Strip the generic "mdl_" prefix or the actual configured DB prefix so users can
-                // paste SQL from tools that output fully-prefixed names. This runs regardless of
+                // Strip the generic "mdl_" or "prefix_" (as used in the Moodle docs and by Configurable
+                // Reports / Ad-hoc database queries) or the actual configured DB prefix so users can
+                // paste SQL from other tools. This runs regardless of
                 // position so qualified column references (e.g. mdl_user.deleted) are rewritten
                 // to {user}.deleted too, not just the table reference after FROM/JOIN.
                 $stripped = null;
                 if (str_starts_with($idl, 'mdl_')) {
                     $stripped = substr($idl, 4);
+                } else if (str_starts_with($idl, 'prefix_')) {
+                    $stripped = substr($idl, 7);
                 } else if ($dbprefix !== '' && str_starts_with($idl, $dbprefix)) {
                     $stripped = substr($idl, strlen($dbprefix));
                 }
