@@ -71,3 +71,15 @@ $functions = [
         'loginrequired' => true,
     ],
 ];
+
+// Pre-built service so a token for the file download API (see export_api.php) works out of the box.
+// It exposes no functions, only the "Can download files" permission used by /webservice/pluginfile.php.
+$services = [
+    'SQL report export' => [
+        'shortname' => 'report_sql_export',
+        'enabled' => 1,
+        'restrictedusers' => 1,
+        'downloadfiles' => 1,
+        'functions' => [],
+    ],
+];

@@ -53,7 +53,8 @@ class queries extends system_report {
 
         // Base fields consumed by the row action URLs and their per-row visibility callbacks below.
         $this->add_base_fields(
-            "{$alias}.id, {$alias}.status, {$alias}.reportid, {$alias}.chartreportid, {$alias}.ownerid, {$alias}.chartmeta"
+            "{$alias}.id, {$alias}.status, {$alias}.reportid, {$alias}.chartreportid, {$alias}.ownerid, "
+            . "{$alias}.chartmeta, {$alias}.download_visible"
         );
 
         $this->add_columns_from_entities(["{$entityname}:name"]);
@@ -383,6 +384,17 @@ class queries extends system_report {
             new lang_string('schedule', 'report_sql')
         ))->add_callback(static function (\stdClass $row) use ($canschedule): bool {
             return $canschedule($row) && empty($row->chartreportid) && !empty($row->reportid);
+        }));
+
+        // Page with the exact download URLs and parameters for scripts and integrations.
+        $this->add_action((new action(
+            new moodle_url('/report/sql/export_api.php', ['id' => ':id']),
+            new pix_icon('i/export', ''),
+            [],
+            false,
+            new lang_string('exportapi', 'report_sql')
+        ))->add_callback(static function (\stdClass $row): bool {
+            return $row->status === query::STATUS_PUBLISHED && (int) ($row->download_visible ?? 1) === 1;
         }));
 
         // Publish is an inline button (see add_buttons_column()), paired with Unpublish.
