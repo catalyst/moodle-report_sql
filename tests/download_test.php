@@ -149,4 +149,19 @@ final class download_test extends \advanced_testcase {
         $this->expectExceptionMessage(get_string('downloaddisabled', 'report_sql'));
         report_sql_serve_download([(string) $query->id()]);
     }
+
+    /**
+     * With no dataformat requested, the first enabled format is used; an unknown one is refused.
+     *
+     * @return void
+     */
+    public function test_resolve_dataformat_defaults_to_first_enabled(): void {
+        $this->resetAfterTest();
+        $enabled = \core_plugin_manager::instance()->get_enabled_plugins('dataformat');
+        $this->assertSame((string) array_key_first($enabled), report_sql_resolve_dataformat(''));
+        $this->assertSame('json', report_sql_resolve_dataformat('json'));
+
+        $this->expectException(\moodle_exception::class);
+        report_sql_resolve_dataformat('nosuchformat');
+    }
 }

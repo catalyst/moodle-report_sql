@@ -5,6 +5,8 @@
 ### Added
 
 - Let people download a report's results through web services and file links, in any enabled download format.
+- Add an "Export API" page for each report, in the actions menu on the reports list, showing the exact download links and settings to use with your API key.
+- Add a ready-made "SQL report export" web service, so an API token for downloads can be created without setting up a service by hand.
 
 ## [2026121707] - 2026-12-22
 

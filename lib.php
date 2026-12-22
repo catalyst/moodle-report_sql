@@ -122,11 +122,33 @@ function report_sql_pluginfile($course, $cm, $context, $filearea, $args, $forced
 }
 
 /**
+ * Work out which dataformat a download uses.
+ *
+ * An empty request means the default: the first enabled format in Site administration > Plugins >
+ * Data formats (the order set on that page).
+ *
+ * @param string $requested Dataformat plugin name from the request, or '' for the default.
+ * @return string Enabled dataformat plugin name.
+ * @throws \moodle_exception when the format is not enabled or no format is enabled.
+ */
+function report_sql_resolve_dataformat(string $requested): string {
+    $enabled = core_plugin_manager::instance()->get_enabled_plugins('dataformat');
+    if ($requested === '') {
+        $requested = (string) (array_key_first($enabled) ?? '');
+    }
+    if ($requested === '' || !isset($enabled[$requested])) {
+        throw new \moodle_exception('errdataformat', 'report_sql', '', $requested);
+    }
+    return $requested;
+}
+
+/**
  * Stream a published query's rows in the requested dataformat.
  *
  * Served at `/pluginfile.php/<systemcontextid>/report_sql/download/<queryid>?dataformat=csv` and,
- * for web service clients, `/webservice/pluginfile.php/...?token=<token>&dataformat=csv` (the
- * external service needs "Can download files" enabled). Access is the same gate as the report
+ * for web service clients, `/webservice/pluginfile.php/...?dataformat=csv&token=<token>` (the
+ * external service needs "Can download files" enabled). `dataformat` is optional and defaults to the
+ * first enabled data format. Access is the same gate as the report
  * itself — core Report Builder context + audience via {@see query::current_user_can_view_report()}
  * — with rows scoped to the requesting user (per-user / teacher-course filters). Honours the
  * query's "Show download button" setting like the chart CSV export.
@@ -141,7 +163,7 @@ function report_sql_serve_download(array $args): bool {
     report_sql_require_enabled();
 
     $id = (int) array_shift($args);
-    $dataformat = required_param('dataformat', PARAM_PLUGIN);
+    $requestedformat = optional_param('dataformat', '', PARAM_PLUGIN);
 
     if (!$DB->record_exists(\report_sql\local\query::TABLE, ['id' => $id])) {
         return false;
@@ -156,10 +178,7 @@ function report_sql_serve_download(array $args): bool {
         throw new \moodle_exception('downloaddisabled', 'report_sql');
     }
 
-    $formats = core_plugin_manager::instance()->get_enabled_plugins('dataformat');
-    if (!isset($formats[$dataformat])) {
-        throw new \moodle_exception('errdataformat', 'report_sql', '', $dataformat);
-    }
+    $dataformat = report_sql_resolve_dataformat($requestedformat);
 
     [$columns, $rows] = $query->export_data();
     $filename = clean_filename($query->name());

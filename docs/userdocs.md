@@ -772,15 +772,16 @@ A published report can be **emailed automatically** on a recurring basis — dai
 A published report can be downloaded in any enabled [data format](https://docs.moodle.org/en/Data_formats) (CSV, Excel, JSON, HTML, …) over HTTP, so scripts and integrations can pull the rows directly:
 
 ```
-/pluginfile.php/1/report_sql/download/<queryid>?dataformat=csv
-/webservice/pluginfile.php/1/report_sql/download/<queryid>?token=<wstoken>&dataformat=csv
+/pluginfile.php/1/report_sql/download/<queryid>
+/webservice/pluginfile.php/1/report_sql/download/<queryid>?token=<wstoken>
 ```
 
 - `<queryid>` is the id of the SQL query (not the Report Builder report id).
-- `dataformat` is **required** — the name of an enabled Moodle data format plugin, e.g. `csv`, `excel`, `json`.
-- For the web service URL, the token's external service needs **Can download files** ticked, and the token's user must be able to open the report.
+- `dataformat` is optional — the name of an enabled Moodle data format plugin, e.g. `csv`, `excel`, `json`. Without it the first enabled format is used (the order is set in **Site administration → Plugins → Data formats → Manage data formats**). Add it as `?dataformat=json` (or `&dataformat=json` after the token).
+- For the web service URL, use the built-in **SQL report export** external service (it already has **Can download files** ticked): authorise the user for it and create their token. Any other service needs **Can download files** ticked. The token's user must be able to open the report.
 - Access is the same as the report itself (Report Builder context + audience), and rows are scoped to the requesting user (per-user / teacher-course filters). If **Show download button** is off for the query, downloads are refused.
 - Timestamp and `%%CASE%%` columns are formatted as in the report table.
+- Each published report has an **Export API** page (in its ... actions menu on the reports list) showing these URLs filled in for that report, with a ready-to-run `curl` example.
 
 ---
 
