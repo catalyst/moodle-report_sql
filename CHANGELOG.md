@@ -5,6 +5,7 @@
 ### Changed
 
 - Always show table names with their braces in the SQL editor, and remove the setting that hid them.
+- Accept table names written as `prefix_user`, as in the Moodle documentation examples, and save them as `{user}`.
 
 ## [2026121706] - 2026-12-22
 

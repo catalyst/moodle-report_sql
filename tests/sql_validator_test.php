@@ -125,6 +125,17 @@ final class sql_validator_test extends \advanced_testcase {
         );
     }
 
+    public function test_docs_style_prefix_is_saved_with_braces(): void {
+        // The Moodle docs examples write tables as prefix_user.
+        $this->assertSame(
+            "SELECT u.id FROM {user} u JOIN {course} c ON c.id = u.id WHERE {user}.deleted = 0 AND u.name = 'prefix_user'",
+            validator::validate(
+                "SELECT u.id FROM prefix_user u JOIN prefix_course c ON c.id = u.id "
+                . "WHERE prefix_user.deleted = 0 AND u.name = 'prefix_user'"
+            )
+        );
+    }
+
     public function test_string_literal_does_not_evade_keyword_scan(): void {
         // String literals are blanked before scan, so "DROP" inside a literal won't trigger.
         $this->assertNotEmpty(validator::validate("SELECT 'DROP TABLE x' AS s"));
