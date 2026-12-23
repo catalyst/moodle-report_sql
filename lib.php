@@ -273,6 +273,27 @@ function report_sql_extend_navigation_course(
         'report_sql',
         new pix_icon('i/report', '')
     );
+
+    // Also list each published report linked specifically to this course, so they show on
+    // /report/view.php and in the course Reports menu.
+    foreach (\report_sql\local\query::visible_to_current_user((int) $course->id) as $record) {
+        if (
+            (int) $record->courseid !== (int) $course->id ||
+            $record->status !== \report_sql\local\query::STATUS_PUBLISHED ||
+            empty($record->reportid) ||
+            !\report_sql\local\query::get((int) $record->id)->current_user_can_view_report()
+        ) {
+            continue;
+        }
+        $parentnode->add(
+            format_string($record->name),
+            new moodle_url('/reportbuilder/view.php', ['id' => $record->reportid]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'report_sql_query_' . $record->id,
+            new pix_icon('i/report', '')
+        );
+    }
 }
 
 /**

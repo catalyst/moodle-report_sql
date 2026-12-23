@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026121709] - 2026-12-23
+
+### Added
+
+- Show the reports linked to a course on that course's Reports page, so teachers can open them in one click.
+
 ## [2026121708] - 2026-12-22
 
 ### Added
