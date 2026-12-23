@@ -9,5 +9,6 @@ jobs:
     secrets: inherit
     with:
       enable_mssql: true
+      disable_release: true
     permissions:
       contents: write
