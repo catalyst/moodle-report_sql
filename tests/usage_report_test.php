@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace report_sql;
 
 use core_reportbuilder\system_report_factory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\query;
 use report_sql\reportbuilder\local\systemreports\usage;
 
@@ -28,8 +29,8 @@ use report_sql\reportbuilder\local\systemreports\usage;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\reportbuilder\local\systemreports\usage
  */
+#[CoversClass(usage::class)]
 final class usage_report_test extends \advanced_testcase {
     /**
      * Drop any published VIEWs before the framework reset (which cannot DROP TABLE a view).

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\chart_presenter;
 use report_sql\local\chart_svg;
 
@@ -27,8 +28,8 @@ use report_sql\local\chart_svg;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \report_sql\local\chart_svg
  */
+#[CoversClass(chart_svg::class)]
 final class chart_svg_test extends \advanced_testcase {
     /**
      * Assert a string is a well-formed SVG document (parses as XML with an <svg> root).

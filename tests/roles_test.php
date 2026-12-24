@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\roles;
 
 /**
@@ -26,8 +27,8 @@ use report_sql\local\roles;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\local\roles
  */
+#[CoversClass(roles::class)]
 final class roles_test extends \advanced_testcase {
     /**
      * Permission level recorded for a capability on the role, or null if not set.

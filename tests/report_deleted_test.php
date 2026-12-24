@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace report_sql;
 
 use core_reportbuilder\local\helpers\report as reporthelper;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use report_sql\local\query;
 
 /**
@@ -28,9 +29,9 @@ use report_sql\local\query;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\observer::report_deleted
- * @covers    \report_sql\local\query::on_report_deleted
  */
+#[CoversMethod(observer::class, 'report_deleted')]
+#[CoversMethod(query::class, 'on_report_deleted')]
 final class report_deleted_test extends \advanced_testcase {
     /**
      * Build save() form data for a published-able query.

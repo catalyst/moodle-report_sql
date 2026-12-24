@@ -18,7 +18,9 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\customsql_import;
+use report_sql\local\import_helper;
 
 /**
  * Unit tests for the Ad-hoc Database Queries importer's deterministic translation.
@@ -26,9 +28,9 @@ use report_sql\local\customsql_import;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \report_sql\local\customsql_import
- * @covers \report_sql\local\import_helper
  */
+#[CoversClass(customsql_import::class)]
+#[CoversClass(import_helper::class)]
 final class customsql_import_test extends \advanced_testcase {
     /**
      * STARTTIME/ENDTIME are filled with neutral bounds; shared date/quote rewrites still apply.

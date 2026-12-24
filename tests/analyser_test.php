@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\sql\analyser;
 
 /**
@@ -26,8 +27,8 @@ use report_sql\local\sql\analyser;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \report_sql\local\sql\analyser
  */
+#[CoversClass(analyser::class)]
 final class analyser_test extends \advanced_testcase {
     /**
      * Invalid SQL fails cleanly with ok=false and an error message.

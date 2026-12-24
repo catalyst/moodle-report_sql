@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\external\get_embed;
 use report_sql\local\query;
 
@@ -27,8 +28,8 @@ use report_sql\local\query;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\external\get_embed
  */
+#[CoversClass(get_embed::class)]
 final class get_embed_test extends \advanced_testcase {
     /**
      * Build a minimal valid form-data object for query::save().

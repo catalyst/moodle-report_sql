@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\query;
 use report_sql\local\report_visibility;
 
@@ -27,9 +28,9 @@ use report_sql\local\report_visibility;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\local\query
- * @covers    \report_sql\local\report_visibility
  */
+#[CoversClass(query::class)]
+#[CoversClass(report_visibility::class)]
 final class audience_test extends \advanced_testcase {
     /**
      * Build a minimal valid form-data object for query::save().

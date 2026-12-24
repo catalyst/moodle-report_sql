@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\sql\postgres_validator;
 use report_sql\local\sql\validator;
 
@@ -27,8 +28,8 @@ use report_sql\local\sql\validator;
  * @package   report_sql
  * @copyright 2026 Catalyst IT
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \report_sql\local\sql\postgres_validator
  */
+#[CoversClass(postgres_validator::class)]
 final class postgres_validator_test extends \advanced_testcase {
     /**
      * Valid PostgreSQL syntax that does not require table or function resolution.
@@ -63,12 +64,19 @@ final class postgres_validator_test extends \advanced_testcase {
     /**
      * The AST parser understands PostgreSQL-specific syntax.
      *
-     * @dataProvider valid_provider
-     * @param string $sql Compiled SQL.
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_valid(string $sql): void {
-        postgres_validator::validate($sql, ['config'], ['password']);
-        $this->addToAssertionCount(1);
+    public function test_valid(): void {
+        foreach (self::valid_provider() as $casename => [$sql]) {
+            // A failure here throws a moodle_exception, so name the case before validating.
+            try {
+                postgres_validator::validate($sql, ['config'], ['password']);
+            } catch (\moodle_exception $e) {
+                $this->fail('Valid SQL rejected for ' . $casename . ': ' . $e->getMessage());
+            }
+            $this->addToAssertionCount(1);
+        }
     }
 
     /**
@@ -140,18 +148,19 @@ final class postgres_validator_test extends \advanced_testcase {
     /**
      * Invalid syntax and forbidden AST nodes fail explicitly.
      *
-     * @dataProvider invalid_provider
-     * @param string $sql Compiled SQL with an optional site prefix placeholder.
-     * @param string $errorcode Expected Moodle error.
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_invalid(string $sql, string $errorcode): void {
+    public function test_invalid(): void {
         global $CFG;
 
-        try {
-            postgres_validator::validate(str_replace('{prefix}', $CFG->prefix, $sql), ['config'], ['password']);
-            $this->fail('Expected SQL to be rejected');
-        } catch (\moodle_exception $e) {
-            $this->assertSame($errorcode, $e->errorcode);
+        foreach (self::invalid_provider() as $casename => [$sql, $errorcode]) {
+            try {
+                postgres_validator::validate(str_replace('{prefix}', $CFG->prefix, $sql), ['config'], ['password']);
+                $this->fail('Expected SQL to be rejected: ' . $casename);
+            } catch (\moodle_exception $e) {
+                $this->assertSame($errorcode, $e->errorcode, $casename);
+            }
         }
     }
 

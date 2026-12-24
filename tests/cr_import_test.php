@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\cr_import;
 
 /**
@@ -26,8 +27,8 @@ use report_sql\local\cr_import;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \report_sql\local\cr_import
  */
+#[CoversClass(cr_import::class)]
 final class cr_import_test extends \advanced_testcase {
     /**
      * STARTTIME/ENDTIME are filled with CR's own default bounds; DEBUG is stripped.
@@ -67,12 +68,14 @@ final class cr_import_test extends \advanced_testcase {
     /**
      * Unmappable/unsupported tokens must be rejected as fatal by the converter.
      *
-     * @dataProvider fatal_token_provider
-     * @param string $sql
+     * The cases are looped over rather than using a data provider so the test behaves the same on PHPUnit 9.6
+     * (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_convert_rejects_unmappable_tokens(string $sql): void {
-        $r = cr_import::convert($sql);
-        $this->assertNotNull($r['fatal']);
+    public function test_convert_rejects_unmappable_tokens(): void {
+        foreach (self::fatal_token_provider() as $casename => [$sql]) {
+            $r = cr_import::convert($sql);
+            $this->assertNotNull($r['fatal'], $casename);
+        }
     }
 
     /**

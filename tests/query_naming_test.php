@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\query_naming;
 
 /**
@@ -26,8 +27,8 @@ use report_sql\local\query_naming;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\local\query_naming
  */
+#[CoversClass(query_naming::class)]
 final class query_naming_test extends \advanced_testcase {
     public function test_from_question_takes_first_sentence_and_capitalises(): void {
         $this->assertSame(
