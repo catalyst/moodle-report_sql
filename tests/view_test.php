@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\sql\view;
 
 /**
@@ -26,8 +27,8 @@ use report_sql\local\sql\view;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\local\sql\view
  */
+#[CoversClass(view::class)]
 final class view_test extends \advanced_testcase {
     /**
      * An unknown replica state must not be treated as confirmation that no replica is in use.

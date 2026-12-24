@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\sql\validator;
 
 /**
@@ -26,8 +27,8 @@ use report_sql\local\sql\validator;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \report_sql\local\sql\validator
  */
+#[CoversClass(validator::class)]
 final class sql_validator_test extends \advanced_testcase {
     /**
      * Data provider of SQL strings that must pass validation.
@@ -57,11 +58,13 @@ final class sql_validator_test extends \advanced_testcase {
     /**
      * Valid SQL is accepted by the validator.
      *
-     * @dataProvider valid_provider
-     * @param string $sql
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_valid(string $sql): void {
-        $this->assertNotEmpty(validator::validate($sql));
+    public function test_valid(): void {
+        foreach (self::valid_provider() as $casename => [$sql]) {
+            $this->assertNotEmpty(validator::validate($sql), (string) $casename);
+        }
     }
 
     /**
@@ -91,12 +94,18 @@ final class sql_validator_test extends \advanced_testcase {
     /**
      * Invalid SQL is rejected by the validator.
      *
-     * @dataProvider invalid_provider
-     * @param string $sql
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_invalid(string $sql): void {
-        $this->expectException(\moodle_exception::class);
-        validator::validate($sql);
+    public function test_invalid(): void {
+        foreach (self::invalid_provider() as $casename => [$sql]) {
+            try {
+                validator::validate($sql);
+                $this->fail('Expected exception for ' . $casename);
+            } catch (\moodle_exception $e) {
+                $this->assertInstanceOf(\moodle_exception::class, $e, (string) $casename);
+            }
+        }
     }
 
     public function test_comment_only_select_passes(): void {
@@ -255,16 +264,23 @@ final class sql_validator_test extends \advanced_testcase {
     /**
      * Quoted identifiers must not hide denied tables or columns from the denylist.
      *
-     * @dataProvider quoted_identifier_bypass_provider
-     * @param string $sql SQL containing a {prefix} placeholder for the real table prefix.
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_quoted_identifier_cannot_bypass_denylist(string $sql): void {
+    public function test_quoted_identifier_cannot_bypass_denylist(): void {
         global $CFG;
         $this->resetAfterTest();
         set_config('denycolumns', 'password,secret,sesskey,token', 'report_sql');
 
-        $this->expectException(\moodle_exception::class);
-        validator::validate(str_replace('{prefix}', $CFG->prefix, $sql));
+        // Each SQL contains a {prefix} placeholder for the real table prefix.
+        foreach (self::quoted_identifier_bypass_provider() as $casename => [$sql]) {
+            try {
+                validator::validate(str_replace('{prefix}', $CFG->prefix, $sql));
+                $this->fail('Expected exception for ' . $casename);
+            } catch (\moodle_exception $e) {
+                $this->assertInstanceOf(\moodle_exception::class, $e, (string) $casename);
+            }
+        }
     }
 
     public function test_denytable_setting_adds_custom_table(): void {
@@ -396,13 +412,22 @@ final class sql_validator_test extends \advanced_testcase {
      * The %%USERID%% family of tokens gets the dedicated message steering authors to the
      * "Restrict to viewing user" form field, not the generic unfilled-placeholder hint.
      *
-     * @dataProvider userid_token_provider
-     * @param string $token
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_userid_placeholder_reports_specific_error(string $token): void {
-        $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessage(get_string('errplaceholderuserid', 'report_sql', $token));
-        validator::validate("SELECT id FROM {user} WHERE id = {$token}");
+    public function test_userid_placeholder_reports_specific_error(): void {
+        foreach (self::userid_token_provider() as $casename => [$token]) {
+            try {
+                validator::validate("SELECT id FROM {user} WHERE id = {$token}");
+                $this->fail('Expected exception for ' . $casename);
+            } catch (\moodle_exception $e) {
+                $this->assertStringContainsString(
+                    get_string('errplaceholderuserid', 'report_sql', $token),
+                    $e->getMessage(),
+                    (string) $casename
+                );
+            }
+        }
     }
 
     /**
@@ -437,11 +462,13 @@ final class sql_validator_test extends \advanced_testcase {
      * database, so that ? never becomes a positional bind parameter. Pins the exemption the
      * client-side mirror in amd/src/sqlfix.js has to reproduce.
      *
-     * @dataProvider token_questionmark_provider
-     * @param string $sql
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_questionmark_inside_token_is_allowed(string $sql): void {
-        $this->assertNotEmpty(validator::validate($sql));
+    public function test_questionmark_inside_token_is_allowed(): void {
+        foreach (self::token_questionmark_provider() as $casename => [$sql]) {
+            $this->assertNotEmpty(validator::validate($sql), (string) $casename);
+        }
     }
 
     /**
@@ -471,13 +498,22 @@ final class sql_validator_test extends \advanced_testcase {
      * A ? outside any token is still rejected — the database layer would read it as a positional
      * bind parameter and fail with a parameter-count error.
      *
-     * @dataProvider bare_questionmark_provider
-     * @param string $sql
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_bare_questionmark_is_rejected(string $sql): void {
-        $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessage(get_string('errquestionmark', 'report_sql'));
-        validator::validate($sql);
+    public function test_bare_questionmark_is_rejected(): void {
+        foreach (self::bare_questionmark_provider() as $casename => [$sql]) {
+            try {
+                validator::validate($sql);
+                $this->fail('Expected exception for ' . $casename);
+            } catch (\moodle_exception $e) {
+                $this->assertStringContainsString(
+                    get_string('errquestionmark', 'report_sql'),
+                    $e->getMessage(),
+                    (string) $casename
+                );
+            }
+        }
     }
 
     /**
@@ -585,15 +621,17 @@ final class sql_validator_test extends \advanced_testcase {
     /**
      * Forbidden functions fail through the shared entry point on both database families.
      *
-     * @dataProvider denied_function_provider
-     * @param string $sql Query with a forbidden function call.
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_denied_function(string $sql): void {
-        try {
-            validator::validate($sql);
-            $this->fail('Expected function call to be rejected');
-        } catch (\moodle_exception $e) {
-            $this->assertSame('errdeniedfunction', $e->errorcode);
+    public function test_denied_function(): void {
+        foreach (self::denied_function_provider() as $casename => [$sql]) {
+            try {
+                validator::validate($sql);
+                $this->fail('Expected function call to be rejected: ' . $casename);
+            } catch (\moodle_exception $e) {
+                $this->assertSame('errdeniedfunction', $e->errorcode, (string) $casename);
+            }
         }
     }
 
@@ -643,23 +681,30 @@ final class sql_validator_test extends \advanced_testcase {
     /**
      * Comments are removed, but not when they are inside strings or quoted identifiers
      *
-     * @param string $sql
-     * @param string $expected
-     * @dataProvider strip_comments_provider
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_strip_comments(string $sql, string $expected): void {
-        $this->assertSame($expected, validator::strip_comments($sql));
+    public function test_strip_comments(): void {
+        foreach (self::strip_comments_provider() as $casename => [$sql, $expected]) {
+            $this->assertSame($expected, validator::strip_comments($sql), (string) $casename);
+        }
     }
 
     /**
      * MySQL runs executable comments, which the parser would not see
      *
-     * @param string $sql
-     * @dataProvider executable_comments_provider
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_strip_comments_rejects_executable_comments(string $sql): void {
-        $this->expectException(\moodle_exception::class);
-        validator::strip_comments($sql);
+    public function test_strip_comments_rejects_executable_comments(): void {
+        foreach (self::executable_comments_provider() as $casename => [$sql]) {
+            try {
+                validator::strip_comments($sql);
+                $this->fail('Expected exception for ' . $casename);
+            } catch (\moodle_exception $e) {
+                $this->assertInstanceOf(\moodle_exception::class, $e, (string) $casename);
+            }
+        }
     }
 
     /**

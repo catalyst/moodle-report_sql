@@ -20,7 +20,9 @@ namespace report_sql;
 
 use core_reportbuilder\manager;
 use core_reportbuilder\table\custom_report_table_view;
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\query;
+use report_sql\reportbuilder\source\adhoc_query;
 
 /**
  * Tests the page-course filter on the Report Builder datasource, i.e. when a report is opened from a link
@@ -29,8 +31,8 @@ use report_sql\local\query;
  * @package   report_sql
  * @copyright 2026 Kevin Pham <kevinpham@catalyst-au.net>
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\reportbuilder\source\adhoc_query
  */
+#[CoversClass(adhoc_query::class)]
 final class adhoc_query_pagecourse_test extends \advanced_testcase {
     /**
      * Drop VIEWs left by publish() before the framework reset tries to DROP TABLE them.

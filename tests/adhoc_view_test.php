@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversMethod;
 use report_sql\local\chart_presenter;
 
 /**
@@ -26,8 +27,8 @@ use report_sql\local\chart_presenter;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\local\chart_presenter::strftime_format
  */
+#[CoversMethod(chart_presenter::class, 'strftime_format')]
 final class adhoc_view_test extends \advanced_testcase {
     /**
      * Invoke the public static strftime_format() mapper (now the single source on chart_presenter).

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\query;
 use report_sql\task\purge_views;
 
@@ -27,8 +28,8 @@ use report_sql\task\purge_views;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\task\purge_views
  */
+#[CoversClass(purge_views::class)]
 final class purge_views_test extends \advanced_testcase {
     /**
      * With a retention window set, rows older than it are deleted and recent rows are kept.

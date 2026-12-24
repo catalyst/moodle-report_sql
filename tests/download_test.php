@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversFunction;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use report_sql\local\query;
 
 /**
@@ -26,10 +28,10 @@ use report_sql\local\query;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    ::report_sql_serve_download
- * @covers    \report_sql\local\query::download_url
- * @covers    \report_sql\local\query::export_data
  */
+#[CoversFunction('report_sql_serve_download')]
+#[CoversMethod(query::class, 'download_url')]
+#[CoversMethod(query::class, 'export_data')]
 final class download_test extends \advanced_testcase {
     /**
      * Drop leftover VIEWs before the framework reset (which cannot DROP TABLE a VIEW).

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\external\get_schema;
 use report_sql\local\schema;
 
@@ -27,8 +28,8 @@ use report_sql\local\schema;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\local\schema
  */
+#[CoversClass(schema::class)]
 final class schema_test extends \advanced_testcase {
     /**
      * schema::get() returns the live tables with their columns and an install.xml FK map.

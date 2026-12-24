@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\query;
 use report_sql\local\sql\view;
 
@@ -28,8 +29,8 @@ use report_sql\local\sql\view;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\local\query
  */
+#[CoversClass(query::class)]
 final class query_test extends \advanced_testcase {
     /**
      * Build a minimal valid form-data object for query::save().

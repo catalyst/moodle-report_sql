@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace report_sql;
 
 use core_reportbuilder\event\report_viewed;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use report_sql\local\query;
 
 /**
@@ -27,8 +28,8 @@ use report_sql\local\query;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\observer::report_viewed
  */
+#[CoversMethod(observer::class, 'report_viewed')]
 final class observer_test extends \advanced_testcase {
     /**
      * Viewing a report bound to one of our queries writes exactly one queryview row.

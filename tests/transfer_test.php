@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\query;
 use report_sql\local\transfer;
 
@@ -27,8 +28,8 @@ use report_sql\local\transfer;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\local\transfer
  */
+#[CoversClass(transfer::class)]
 final class transfer_test extends \advanced_testcase {
     /**
      * Drop any report_sql views left behind by a test that published a query. Moodle's per-test DB

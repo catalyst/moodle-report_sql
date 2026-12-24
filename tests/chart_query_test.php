@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\query;
 use report_sql\reportbuilder\local\entities\chart_view;
 use report_sql\reportbuilder\source\chart_query;
@@ -29,9 +30,9 @@ use report_sql\reportbuilder\source\chart_query;
  * @package   report_sql
  * @copyright 2026 Marcus Green
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \report_sql\reportbuilder\source\chart_query
- * @covers    \report_sql\reportbuilder\local\entities\chart_view
  */
+#[CoversClass(chart_query::class)]
+#[CoversClass(chart_view::class)]
 final class chart_query_test extends \advanced_testcase {
     /**
      * Build valid form-data for query::save(). A two-column query gives the chart an x and y.

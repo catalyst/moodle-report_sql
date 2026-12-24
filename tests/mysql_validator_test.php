@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_sql;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use report_sql\local\sql\mysql_validator;
 use report_sql\local\sql\validator;
 
@@ -27,8 +28,8 @@ use report_sql\local\sql\validator;
  * @package   report_sql
  * @copyright 2026 Catalyst IT
  * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers \report_sql\local\sql\mysql_validator
  */
+#[CoversClass(mysql_validator::class)]
 final class mysql_validator_test extends \advanced_testcase {
     /**
      * Queries and expected policy outcomes, not syntax-validation expectations.
@@ -83,22 +84,23 @@ final class mysql_validator_test extends \advanced_testcase {
     /**
      * Exercise the recursive policy directly on any Moodle database.
      *
-     * @dataProvider policy_provider
-     * @param string $sql Query with Moodle table/prefix placeholders.
-     * @param string|null $errorcode Expected policy error or null.
+     * The cases are looped over rather than using a data provider so the test behaves the same on
+     * PHPUnit 9.6 (Moodle 4.5) and PHPUnit 11 (Moodle 5.x).
      */
-    public function test_policy(string $sql, ?string $errorcode): void {
+    public function test_policy(): void {
         global $CFG;
 
         require_once($CFG->dirroot . '/report/sql/vendor/autoload.php');
-        $sql = str_replace('{prefix}', $CFG->prefix, $sql);
-        $sql = preg_replace_callback('/\{(\w+)\}/', static fn(array $m): string => $CFG->prefix . $m[1], $sql);
-        $tree = (new \PHPSQLParser\PHPSQLParser($sql))->parsed;
-        try {
-            mysql_validator::validate($tree, $sql, ['config'], ['password']);
-            $this->assertNull($errorcode, 'Expected SQL to be rejected');
-        } catch (\moodle_exception $e) {
-            $this->assertSame($errorcode, $e->errorcode);
+        foreach (self::policy_provider() as $casename => [$sql, $errorcode]) {
+            $sql = str_replace('{prefix}', $CFG->prefix, $sql);
+            $sql = preg_replace_callback('/\{(\w+)\}/', static fn(array $m): string => $CFG->prefix . $m[1], $sql);
+            $tree = (new \PHPSQLParser\PHPSQLParser($sql))->parsed;
+            try {
+                mysql_validator::validate($tree, $sql, ['config'], ['password']);
+                $this->assertNull($errorcode, 'Expected SQL to be rejected: ' . $casename);
+            } catch (\moodle_exception $e) {
+                $this->assertSame($errorcode, $e->errorcode, $casename);
+            }
         }
     }
 
